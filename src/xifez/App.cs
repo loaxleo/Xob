@@ -2099,8 +2099,9 @@ namespace XifezApp
             int w = S(278.5f);
             Add("kreuz", new Rectangle(f.X + f.Width / 2 - S(75), f.Y + f.Height / 2 - S(75), S(150), S(150)), Guard.Click);
             if (down == "kreuz") f.Offset(0, S(2));
-            if (face >= 0 && faces[face] != null) g.DrawImageUnscaled(faces[face], f.Location);
-            if (face == 0) Pupils(g, f);
+            int k = face >= 0 ? face : Guard.State.StartsWith("Schläft") ? 3 : 0;   // sofort da, auch vor dem ersten Takt
+            if (faces[k] != null) g.DrawImageUnscaled(faces[k], f.Location);
+            if (k == 0) Pupils(g, f);
             Draw(g, Guard.State, Theme.Title, new Rectangle(0, S(289), w, S(26)), p.Text, Mid);
             bool note = page == "" && version != "v" + App.Version;   // kurze Meldung
             var hr = new Rectangle(S(20), S(312), w - S(40), S(24));
