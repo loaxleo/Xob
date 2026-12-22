@@ -311,6 +311,7 @@ try {
     Set-ItemProperty -Path $UninstKey -Name NoModify      -Value 1 -Type DWord
     Set-ItemProperty -Path $UninstKey -Name NoRepair      -Value 1 -Type DWord
 } catch {
+    if ($env:LOALEO_CI) { Write-Host $_.InvocationInfo.PositionMessage }
     [void](Show-Box (Tx "Xob konnte nicht installiert werden.`n`n$($_.Exception.Message)" "Xob could not be installed.`n`n$($_.Exception.Message)") 'OK' 'Error')
     exit 1
 }
