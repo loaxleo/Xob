@@ -1,6 +1,12 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.1.1 | 22.12.2026 | Korrekturen
+- Versionshinweise: Text überlagert sich beim Scrollen nicht mehr
+- Das Kreuz schaut genau dorthin, wo die Maus ist
+- Hell/Dunkel und Farbe wieder da: unten links neben Einstellungen
+- «Neuigkeiten» heisst jetzt «Versionshinweise»
+
 # Xob 1.1.0 | 22.12.2026 | Symbol bei der Uhr und Tastenkürzel
 - Xob-Symbol bei der Uhr: Öffnen, Fokus an/aus, Xifez wecken oder schlafen lassen, Beenden
 - Strg+1 Ipmok, Strg+2 Xifez, Strg+, Einstellungen

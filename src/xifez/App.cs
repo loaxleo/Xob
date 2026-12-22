@@ -1801,7 +1801,8 @@ namespace XifezApp
             if (page != "") return;
             // Augen: schlafen, blinzeln oder der Maus nachschauen, in alle Richtungen
             int f = 3;
-            Point c = new Point(Left + FaceRect.X + FaceRect.Width / 2, Top + FaceRect.Y + FaceRect.Height / 2), q0 = Cursor.Position;
+            // middle of the eyes on the screen (inside Xob the window is a child: Left/Top would be wrong)
+            Point c = PointToScreen(new Point(EyeRect.X + EyeRect.Width / 2, EyeRect.Y + EyeRect.Height / 2)), q0 = Cursor.Position;
             if (!Guard.State.StartsWith("Schläft"))
             {
                 double ms = (DateTime.Now - blink).TotalMilliseconds;

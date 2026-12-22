@@ -622,7 +622,8 @@ namespace XobApp
 
         // --- painting ---------------------------------------------------------------
         bool Add(string id, Rectangle r, Action a) { spots.Add(new Spot { Id = id, R = r, Do = a }); return hover == id; }
-        void Draw(Graphics g, string t, Font f, Rectangle r, Color c, TextFormatFlags fl) { TextRenderer.DrawText(g, t, f, r, c, fl); }
+        // PreserveGraphicsClipping: otherwise scrolled text is drawn over the head of the page
+        void Draw(Graphics g, string t, Font f, Rectangle r, Color c, TextFormatFlags fl) { TextRenderer.DrawText(g, t, f, r, c, fl | TextFormatFlags.PreserveGraphicsClipping); }
         int Width0(Graphics g, string t, Font f) { return TextRenderer.MeasureText(g, t, f, Size.Empty, Base).Width; }
 
         string SideValue(string k)
@@ -679,7 +680,7 @@ namespace XobApp
         {
             int lw = Width0(g, Xob.Name, bold);
             Draw(g, Xob.Name, bold, new Rectangle(x, y, lw + S(4), S(30)), p.Text, Lft);
-            // light/dark and colour stay in Ipmok and Xifez (their heads) and under Settings
+            // light/dark and colour: bottom left, next to Settings (same place on every page)
         }
 
         void Side(Graphics g, Pal p, int h)
@@ -716,10 +717,26 @@ namespace XobApp
                 if (Settings.On("prise")) row("prise", "Prise", "", true);
             }
             y = h - S(20) - S(26) - S(44);
+            int keepW = rw;
+            rw -= S(60);   // room for light/dark and colour at a fixed place
             row("settings", Tx.T("Einstellungen", "Settings"), "", false);
+            rw = keepW;
+            {
+                float q = 6.5f * Scale, my = y - S(44) + S(20);
+                Color quiet = Loaleo.Theme.Mix(p.Bg, p.Muted, 0.67f);
+                var hr = new Rectangle(x + rw - S(52), y - S(44) + S(7), S(26), S(26));
+                float mx = hr.X + hr.Width / 2f;
+                Color c = Add("hell", hr, delegate { Loaleo.Theme.ToggleNeutral(); if (etsik != null) etsik.ThemeChanged(); if (xifez != null) xifez.Invalidate(); }) ? p.Text : quiet;
+                using (var b = new SolidBrush(c)) g.FillPie(b, mx - q, my - q, 2 * q, 2 * q, 90, 180);
+                using (var pen = new Pen(c, 1.5f * Scale)) g.DrawEllipse(pen, mx - q, my - q, 2 * q, 2 * q);
+                hr.Offset(S(26), 0); mx += S(26);
+                bool hc = Add("farbe", hr, delegate { Loaleo.Theme.NextColor(); if (etsik != null) etsik.ThemeChanged(); if (xifez != null) xifez.Invalidate(); });
+                using (var b = new SolidBrush(p.Accent)) g.FillEllipse(b, mx - q, my - q, 2 * q, 2 * q);
+                if (hc) using (var pen = new Pen(p.Text, 1.5f * Scale)) g.DrawEllipse(pen, mx - q, my - q, 2 * q, 2 * q);
+            }
             var nr = new Rectangle(x, h - S(20) - S(26), rw, S(26));
             bool nh = Add("s-news", nr, delegate { ShowPage("news"); });
-            Draw(g, Tx.T("Neuigkeiten", "What's new"), page == "news" ? smallBold : small, new Rectangle(nr.X + S(14), nr.Y, S(100), nr.Height), page == "news" || nh ? p.Text : p.Muted, Lft);
+            Draw(g, Tx.T("Versionshinweise", "Release notes"), page == "news" ? smallBold : small, new Rectangle(nr.X + S(14), nr.Y, S(100), nr.Height), page == "news" || nh ? p.Text : p.Muted, Lft);
             string v = updateVersion != null ? updateVersion + Tx.T(" installieren", " install") : "Xob v" + Xob.Version;
             var vr = new Rectangle(nr.Right - S(110), nr.Y, S(96), nr.Height);
             bool vh = Add("version", vr, delegate { if (updateVersion != null) InstallUpdate(); else CheckInBackground(true); });
@@ -772,8 +789,6 @@ namespace XobApp
             };
             line("sprache", Tx.T("Sprache", "Language"), delegate { SetLanguage(!Tx.En); }, null);
             Draw(g, Tx.En ? "English" : "Deutsch", small, new Rectangle(rx + S(150), y - S(48), S(134), S(44)), p.Muted, Rgt);
-            line("darstellung", Tx.T("Darstellung", "Look"), delegate { Loaleo.Theme.NextLook(); if (etsik != null) etsik.ThemeChanged(); if (xifez != null) xifez.Invalidate(); }, null);
-            Draw(g, LookName(), small, new Rectangle(rx + S(150), y - S(48), S(134), S(44)), p.Muted, Rgt);
             if (xifez != null && Settings.On("xifez"))
             {
                 line("kreuz", Tx.T("Kreuzfarbe", "Cross colour"), delegate { xifez.NextCross(); }, null);
@@ -831,7 +846,7 @@ namespace XobApp
 
         void News(Graphics g, Pal p, int w, int h)
         {
-            PageTitle(g, p, Tx.T("Neuigkeiten", "What's new"));
+            PageTitle(g, p, Tx.T("Versionshinweise", "Release notes"));
             int x = S(264);
             foreach (string f in new[] { "Alle", "Xob", "Ipmok", "Xifez" })
             {
