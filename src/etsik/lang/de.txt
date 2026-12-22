@@ -9,12 +9,10 @@ caption.rules=WLAN-REGELN
 
 # --- App: Hauptansicht
 focus.nodevice=Kein Audiogerät gefunden
-focus.key=Strg+Alt+M
 
 # --- App: Aufräumen
 
 # --- App: Einstellungen
-set.hotkey=Strg+Alt+M
 set.rules=WLAN-Regeln
 set.rules.active={0} aktiv
 set.off=Aus
@@ -104,13 +102,13 @@ chk.allgood=Alles im grünen Bereich!
 chk.issues={0} Punkt(e) brauchen Aufmerksamkeit (gelb/rot oben).
 chk.open.wu=Windows Update öffnen
 chk.open.battery=Ausführlichen Akkubericht öffnen
-chk.close=[Andere Taste] Schliessen
+chk.close=[Andere Taste] Schließen
 
 # --- C: aufräumen
 cl.title=C: aufräumen
 cl.never=noch nie
-cl.reminder=Zeit zum Aufräumen von C: (zuletzt: {0}).\n{1} hat gerade {2} GB frei.\n\nJa = jetzt aufräumen (Browser und Spotify vorher schliessen)\nNein = später, beim nächsten Start nochmal fragen\nAbbrechen = diesmal auslassen (nächste Erinnerung in {3} Tagen)
-cl.confirm={0} hat gerade {1} GB frei.\n\nAutomatisches Aufräumen jetzt starten?\n(Browser und Spotify vorher schliessen.)
+cl.reminder=Zeit zum Aufräumen von C: (zuletzt: {0}).\n{1} hat gerade {2} GB frei.\n\nJa = jetzt aufräumen (Browser und Spotify vorher schließen)\nNein = später, beim nächsten Start nochmal fragen\nAbbrechen = diesmal auslassen (nächste Erinnerung in {3} Tagen)
+cl.confirm={0} hat gerade {1} GB frei.\n\nAutomatisches Aufräumen jetzt starten?\n(Browser und Spotify vorher schließen.)
 cl.otheruser=Läuft als "{0}", angemeldet ist aber "{1}". Benutzer-Caches und Speicheroptimierung betreffen dann das Admin-Konto.
 cl.cleaning=Räume auf: {0} ({1}) …
 cl.removed={0} MB entfernt, {1} gesperrte Dateien übersprungen
@@ -172,7 +170,7 @@ cl.sum.before=Vorher frei : {0} GB
 cl.sum.after=Nachher frei: {0} GB
 cl.sum.freed=Gewonnen    : {0} GB
 cl.sum.box=Aufräumen fertig!\n\nVorher frei: {0} GB\nNachher frei: {1} GB\nGewonnen: {2} GB
-cl.enter=ENTER drücken zum Schliessen
+cl.enter=ENTER drücken zum Schließen
 
 # --- App-Updates
 upd.title=App-Updates
@@ -235,7 +233,7 @@ link.cleanup=Aufräumen
 link.more=Mehr
 tip.mode=Weiss / Graphit (T)
 tip.color=Farbe wechseln (F)
-tip.close=Schliessen (Esc)
+tip.close=Schließen (Esc)
 tip.update=Nach Updates suchen
 job.title.check=PC-CHECK
 job.title.cleanup=C: AUFRÄUMEN
@@ -259,7 +257,7 @@ job.check.issues=Hinweise
 job.check.one=Hinweis
 job.updates.done={0} Apps aktualisiert
 job.updates.none=Alles ist aktuell
-job.updates.some=Manche Programme schliessen das Update erst nach einem Neustart ab.
+job.updates.some=Manche Programme schließen das Update erst nach einem Neustart ab.
 upd.searching=Suche nach Updates …
 chk.apps.count={0} verfügbar
 chk.apps.none=alles aktuell

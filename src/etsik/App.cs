@@ -273,34 +273,40 @@ namespace Loaleo
     }
 
     // ==========================================================================
-    // Ctrl+Alt+M shortcut
+    // focus shortcut (Ctrl+Alt+M unless changed in Xob)
     // ==========================================================================
     static class Hotkey
     {
         static string Programs { get { return Environment.GetFolderPath(Environment.SpecialFolder.Programs); } }
-        static readonly string[] Names = { "Ipmok Fokusmodus (Strg+Alt+M).lnk", "Ipmok Focus mode (Ctrl+Alt+M).lnk" };
-        static readonly string[] OldNames = { "Etsik Fokusmodus (Strg+Alt+M).lnk", "Etsik Focus mode (Ctrl+Alt+M).lnk" };   // before the name Ipmok
-
-        public static bool Installed
+        // "Ipmok Fokusmodus (Strg+Alt+M).lnk": the name shows the shortcut; "Etsik ..." is from before the name Ipmok
+        static string[] Links
         {
             get
             {
-                foreach (string n in Names) if (File.Exists(Path.Combine(Programs, n))) return true;
-                return false;
+                var l = new List<string>();
+                foreach (string n in new[] { "Ipmok Fokusmodus (*).lnk", "Ipmok Focus mode (*).lnk", "Etsik Fokusmodus (*).lnk", "Etsik Focus mode (*).lnk" })
+                    try { l.AddRange(Directory.GetFiles(Programs, n)); } catch { }
+                return l.ToArray();
             }
         }
 
+        // chosen in Xob: "Ctrl+Alt+M" unless changed, "-" = removed
+        public static string Keys { get { return Settings.Get("hotkey", "Ctrl+Alt+M"); } }
+        public static string Text { get { string k = Keys == "-" ? "Ctrl+Alt+M" : Keys; return L.Code == "en" ? k : k.Replace("Ctrl", "Strg").Replace("Shift", "Umschalt"); } }
+
+        public static bool Installed { get { return Links.Length > 0; } }
+
         public static void Set(bool on)
         {
-            foreach (string n in Names) try { File.Delete(Path.Combine(Programs, n)); } catch { }
-            foreach (string n in OldNames) try { File.Delete(Path.Combine(Programs, n)); } catch { }
+            foreach (string n in Links) try { File.Delete(n); } catch { }
             if (!on) return;
+            if (Keys == "-") Settings.Set("hotkey", "Ctrl+Alt+M");
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-            dynamic lnk = shell.CreateShortcut(Path.Combine(Programs, L.Code == "en" ? Names[1] : Names[0]));
+            dynamic lnk = shell.CreateShortcut(Path.Combine(Programs, (L.Code == "en" ? "Ipmok Focus mode (" : "Ipmok Fokusmodus (") + Text + ").lnk"));
             lnk.TargetPath = App.Exe;
             lnk.Arguments = "--toggle";
             lnk.WorkingDirectory = App.Dir;
-            lnk.Hotkey = "CTRL+ALT+M";
+            lnk.Hotkey = Keys.ToUpperInvariant();
             lnk.WindowStyle = 7;
             lnk.IconLocation = Path.Combine(Environment.SystemDirectory, "SndVol.exe") + ",0";
             lnk.Description = L.T("hotkey.desc");
@@ -1129,13 +1135,13 @@ namespace Loaleo
         public static int S(float v) { return (int)Math.Round(v * Scale); }
 
         // in pixels times the Windows scale, like Xifez: text and layout always grow together
-        public static Font Normal, Bold, Small, SmallBold, Title, Big;
+        public static Font Normal, Bold, Small, SmallBold, Title, Big, Head;   // Head: the name inside Xob, as big as its page titles
         static Font Px(string name, float px) { return new Font(name, px * Scale, GraphicsUnit.Pixel); }
         public static void MakeFonts()
         {
             Normal = Px("Segoe UI", 13); Bold = Px("Segoe UI Semibold", 13);
             Small = Px("Segoe UI", 11); SmallBold = Px("Segoe UI Semibold", 11);
-            Title = Px("Segoe UI Semibold", 15); Big = Px("Segoe UI Light", 35);
+            Title = Px("Segoe UI Semibold", 15); Big = Px("Segoe UI Light", 35); Head = Px("Segoe UI Semibold", 20);
         }
 
         public static void Load()
@@ -2952,7 +2958,7 @@ namespace Loaleo
             Palette p = Theme.P;
             e.Graphics.Clear(p.Bg);
             if (view != "main") return;
-            TextRenderer.DrawText(e.Graphics, App.Brand, Theme.Bold, new Rectangle(HeadInset, 0, header.Width, header.Height), p.Text, Theme.Left | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(e.Graphics, App.Brand, App.Embedded ? Theme.Head : Theme.Bold, new Rectangle(HeadInset, 0, header.Width, header.Height), p.Text, Theme.Left | TextFormatFlags.NoPadding);
         }
 
         // main: name, switches, numbers; other pages: "‹ title" (back) and close
@@ -3056,6 +3062,8 @@ namespace Loaleo
 
         // Xob changed the look (half circle or colour dot in its side bar)
         public void ThemeChanged() { ApplyTheme(); Rebuild(); }
+        // Xob's command palette
+        public void RunTask(string what) { if (what == "check") StartCheck(); else StartCleanup(); }
         public void Shown2() { if (view == "main") Rebuild(); }
 
         void ApplyTheme()
@@ -3213,7 +3221,7 @@ namespace Loaleo
             var sub = new Caption(false);
             sub.Muted = true;
             sub.TextFont = Theme.Small;
-            sub.Text = hint ?? (Hotkey.Installed ? L.T("focus.key") : "");
+            sub.Text = hint ?? (Hotkey.Installed ? Hotkey.Text : "");
 
             Add(sub, Theme.S(26), 0);
 
@@ -3278,7 +3286,7 @@ namespace Loaleo
         void BuildSettings()
         {
             AddCaption(L.T("caption.settings"));
-            var hk = AddRow(L.T("set.hotkey"), null, null, delegate { ToggleHotkey(); });
+            var hk = AddRow(Hotkey.Text, null, null, delegate { ToggleHotkey(); });
             hk.Seg = Hotkey.Installed ? 1 : 0;
             int n = Rules.ActiveCount();
             AddRow(L.T("set.rules"), null, n > 0 ? L.F("set.rules.active", n) : L.T("set.off"),
@@ -4650,7 +4658,7 @@ namespace Loaleo
 
             if (mode == "--hotkey")
             {
-                try { Hotkey.Set(args.Length > 1 && args[1] == "on"); return 0; }
+                try { Hotkey.Set(args.Length > 1 && args[1] == "on" && Hotkey.Keys != "-"); return 0; }
                 catch (Exception ex) { App.Log("hotkey", ex); return 1; }
             }
 

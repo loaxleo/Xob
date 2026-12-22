@@ -9,12 +9,10 @@ caption.rules=WI-FI RULES
 
 # --- App: main view
 focus.nodevice=No audio device found
-focus.key=Ctrl+Alt+M
 
 # --- App: clean up
 
 # --- App: settings
-set.hotkey=Ctrl+Alt+M
 set.rules=Wi-Fi rules
 set.rules.active={0} active
 set.off=Off

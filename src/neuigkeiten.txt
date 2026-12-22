@@ -1,27 +1,34 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.2.0 | 22.12.2026 | Neue Startseite, Befehlspalette und eigene Tastenkürzel
+- Startseite mit Schnellaktionen, Apps zum Ein- und Ausschalten und allen Tastenkürzeln
+- Befehlspalette: alles per Tastatur, auch bei geschlossenem Fenster; zuerst aus, einschalten unter Einstellungen
+- Jedes Tastenkürzel lässt sich ändern: anklicken und neues drücken
+- Gibt es ein Kürzel schon, kommt eine Meldung und das Feld ist wieder leer
+- Größeres Fenster, flacher und ruhiger; Suche oben links
+
 # Xob 1.1.1 | 22.12.2026 | Korrekturen
 - Versionshinweise: Text überlagert sich beim Scrollen nicht mehr
 - Das Kreuz schaut genau dorthin, wo die Maus ist
 - Hell/Dunkel und Farbe wieder da: unten links neben Einstellungen
-- «Neuigkeiten» heisst jetzt «Versionshinweise»
+- «Neuigkeiten» heißt jetzt «Versionshinweise»
 
 # Xob 1.1.0 | 22.12.2026 | Symbol bei der Uhr und Tastenkürzel
 - Xob-Symbol bei der Uhr: Öffnen, Fokus an/aus, Xifez wecken oder schlafen lassen, Beenden
 - Strg+1 Ipmok, Strg+2 Xifez, Strg+, Einstellungen
 - Darstellung und Kreuzfarbe nur noch an einer Stelle: unter Einstellungen
-- Alle Köpfe auf einer Linie: Xob, Seitentitel, Ipmok, Xifez, Minimieren und Schliessen stehen auf gleicher Höhe und gleicher Kante
+- Alle Köpfe auf einer Linie: Xob, Seitentitel, Ipmok, Xifez, Minimieren und Schließen stehen auf gleicher Höhe und gleicher Kante
 
 # Xob 1.0.1 | 22.12.2026 | Neues Logo und Korrekturen
-- Xob ist jetzt ein schlichter Würfel: schwarz mit weissem Y, ohne Kachel wie Ipmok und Xifez
+- Xob ist jetzt ein schlichter Würfel: schwarz mit weißem Y, ohne Kachel wie Ipmok und Xifez
 - Xifez ausschalten startet Xob nicht mehr neu
 - Klick auf Xob in der Taskleiste minimiert und holt das Fenster zurück
 - «Updates: automatisch» installiert neue Versionen jetzt wirklich von selbst
 - Startet Xob mit Windows, ohne dass Xifez an ist, läuft nichts unsichtbar im Hintergrund
 
 # Xob 1.0.0 | 22.12.2026 | Ipmok und Xifez in einem Fenster
-- Etsik heisst jetzt Ipmok (Kiste und Box wären doppelt gewesen)
+- Etsik heißt jetzt Ipmok (Kiste und Box wären doppelt gewesen)
 - Beim ersten Start ist alles aus, du wählst selbst
 - Ipmok und Xifez wie gewohnt, nur grösser, mit allen Seiten
 - Dur-Moll-Trainer und Prise öffnen im Browser
@@ -30,7 +37,7 @@
 
 # Ipmok 7.5.0 | 22.12.2026 | Platzfresser: zeigt, was sonst noch viel Platz braucht
 - Nach dem Aufräumen steht unten «Platzfresser» (jederzeit auch mit der Taste P)
-- Findet Treiber-Dateien aller Hersteller, Installer, grosse eigene Dateien, Sicherungen und Reste gelöschter Browser
+- Findet Treiber-Dateien aller Hersteller, Installer, große eigene Dateien, Sicherungen und Reste gelöschter Browser
 - Bei jedem Eintrag steht, was es ist; «Ordner öffnen» oder «In den Papierkorb», nichts wird von selbst gelöscht
 - Was nicht in den Papierkorb passt, bleibt stehen; unbekannte Ordner lassen sich nur öffnen
 
@@ -39,12 +46,12 @@
 - Liegen gebliebene Update-Installer (z. B. PowerToys), wenn sie älter als 7 Tage sind; wartende Updates bleiben
 - Laufende Programme werden übersprungen; Einstellungen, Projekte und Downloads bleiben unberührt
 
-# Ipmok 7.3.0 | 09.12.2026 | wie Xifez: Weiss/Graphit ohne Orange, Kalender oben rechts, Zeiten eintippen, Tage als Spalten, Aktionen unten, keine Tastenkürzel
+# Ipmok 7.3.0 | 09.12.2026 | wie Xifez: Weiß/Graphit ohne Orange, Kalender oben rechts, Zeiten eintippen, Tage als Spalten, Aktionen unten, keine Tastenkürzel
 
 # Ipmok 7.2.1 | 09.12.2026 | Farbpunkt immer gefüllt wie in Xifez, keine Tooltips, Zeiten-Raster mit Xifez-Massen (Tage nicht mehr abgeschnitten)
 
 # Ipmok 7.2.0 | 09.12.2026 | gleicher Look wie Xifez, Fokus weckt Xifez (Schalter), Bilder aller Seiten im Test
-- Farbe und Weiss/Graphit gelten auch in Xifez
+- Farbe und Weiß/Graphit gelten auch in Xifez
 - Schalter «Fokus weckt Xifez»; Xifez schaltet über --fokus on/off mit
 - Hinweis auf Xifez nur die ersten fünf Male
 - Test: Bilder aller Seiten in drei Looks als Artefakt
@@ -64,8 +71,8 @@
 
 # Xifez 1.8.0 | 09.12.2026 | Ausgenommen-Liste, Browser-Erweiterung, gleicher Look und Fokus-Schalter mit Ipmok, Bilder aller Seiten im Test
 - «−» bei einer Seite: zählt nie mehr, unter «Ausgenommen» zurückholen
-- freiwillige Browser-Erweiterung (nur 127.0.0.1): aktiver Tab direkt aus dem Browser, Schliessen per Tab-ID
-- Farbe und Weiss/Graphit gelten auch in Ipmok
+- freiwillige Browser-Erweiterung (nur 127.0.0.1): aktiver Tab direkt aus dem Browser, Schließen per Tab-ID
+- Farbe und Weiß/Graphit gelten auch in Ipmok
 - Schalter «Ipmok-Fokus mitschalten»; Ipmok kann Xifez wecken (--wach/--frei)
 - Hinweis auf Ipmok nur die ersten fünf Male
 - Test: Bilder aller Seiten als Artefakt
@@ -86,21 +93,21 @@
 # Ipmok 7.0.1 | 08.12.2026 | Meldungen und Titel wie bei Xifez
 - Meldungen erscheinen als kurzes Wort oben rechts neben ✕, wie bei Xifez; keine Karte mehr im Fenster
 - Keine Bestätigungen mehr für Schalter, die man sieht
-- Meldung ausserhalb des Fensters (Strg+Alt+M, WLAN-Regeln, neue Version) genau wie bei Xifez: eine Zeile, flach, Aktion in der Akzentfarbe; «Installieren» installiert direkt
+- Meldung außerhalb des Fensters (Strg+Alt+M, WLAN-Regeln, neue Version) genau wie bei Xifez: eine Zeile, flach, Aktion in der Akzentfarbe; «Installieren» installiert direkt
 - Seitentitel oben («‹ MEHR») leise in Grau, beim Darüberfahren dunkel – wie bei Xifez
 - Update-Suche und Download-Links zeigen auf das umbenannte Repo loaxleo/Ipmok
 
-# Ipmok 7.0 | 08.12.2026 | neuer Name, so gross wie Xifez
-- loaleo PC Tool heisst jetzt Ipmok («Kiste» rückwärts)
+# Ipmok 7.0 | 08.12.2026 | neuer Name, so groß wie Xifez
+- loaleo PC Tool heißt jetzt Ipmok («Kiste» rückwärts)
 - Ein installiertes loaleo PC Tool wird übernommen: Einstellungen, WLAN-Regeln, Akku-Verlauf, Aufräum-Datum und Aufgaben ziehen mit, das alte Programm verschwindet
-- Wächst mit der Windows-Skalierung wie Xifez (bei 125 % gleich gross); Schrift, Ränder und Kopf genau wie Xifez
-- Version nur noch auf dem Startbildschirm oben rechts; die Seite «Mehr» heisst jetzt auch so
+- Wächst mit der Windows-Skalierung wie Xifez (bei 125 % gleich groß); Schrift, Ränder und Kopf genau wie Xifez
+- Version nur noch auf dem Startbildschirm oben rechts; die Seite «Mehr» heißt jetzt auch so
 - PC-Check: auch sechs Aufgaben passen samt «Alles erledigen» ins Fenster
 - Fehler zeigen, was passiert ist; abgelehnte Admin-Abfrage stoppt «Alles erledigen»
-- Release-ZIP heisst Ipmok.zip; der Windows-Test prüft zusätzlich den Umzug von loaleo PC Tool 6.5
+- Release-ZIP heißt Ipmok.zip; der Windows-Test prüft zusätzlich den Umzug von loaleo PC Tool 6.5
 
 # Ipmok 6.5 | 08.12.2026 | 6.5: Xifez-Grösse, Installation ohne Fragen
-- Fenster so gross wie Xifez (300 × 380), der Knopf so gross wie das Kreuz
+- Fenster so groß wie Xifez (300 × 380), der Knopf so groß wie das Kreuz
 - Version immer oben rechts; neue Version dort als «… installieren», Klick auf die Nummer sucht von Hand
 - Akku-Prozent oben im Kopf, ein Klick öffnet den Akku-Verlauf
 - Installation ohne Fragen und ohne PowerShell-Fenster: Doppelklick, die App öffnet sich
@@ -114,15 +121,15 @@
 - Orange Scheibe mit schwarzem Zeiger, klar erkennbar auch in der Taskleiste
 - Das Symbol wird nicht mehr umgerechnet und ist dadurch scharf
 
-# Xifez 1.5.0 | 08.12.2026 | Schliesst auch Desktop-Apps: Instagram, TikTok, Netflix, Snapchat, Discord und mehr
+# Xifez 1.5.0 | 08.12.2026 | Schließt auch Desktop-Apps: Instagram, TikTok, Netflix, Snapchat, Discord und mehr
 - Andere Programme wie Word bleiben immer offen
 - Für Schüler und Studenten: Schul- und Lernplattformen erlaubt, Spieleseiten gehen zu
 - Neu installiert wacht Xifez überall, nicht nur in eduroam
 
 # Xifez 1.4.2 | 08.12.2026 | Seiten: Ein kleines Kreuz und ein kurzer Text zeigen, was zugeht und was offen bleibt
 
-# Xifez 1.4.1 | 08.12.2026 | Schliesst auch, wenn das Xifez-Fenster vor dem Browser liegt
-- Schliesst zuverlässiger bei Seiten, die ihren Titel laufend ändern, zum Beispiel Instagram
+# Xifez 1.4.1 | 08.12.2026 | Schließt auch, wenn das Xifez-Fenster vor dem Browser liegt
+- Schließt zuverlässiger bei Seiten, die ihren Titel laufend ändern, zum Beispiel Instagram
 
 # Xifez 1.4.0 | 08.12.2026 | Klick auf das Kreuz weckt es oder legt es schlafen, überall
 - Pomodoro: 25 Minuten Fokus, 5 Minuten frei, bis zum Klick auf das Kreuz
@@ -137,7 +144,7 @@
 - Reihenfolge der Aktionen: zufällig oder immer fieser
 - Der Farbpunkt zeigt die aktuelle Farbe
 
-# Xifez 1.2.0 | 08.12.2026 | Ein kleines Kreuz rollt im PH-WLAN herein und schliesst ablenkende Tabs, mit acht Aktionen im Wechsel
+# Xifez 1.2.0 | 08.12.2026 | Ein kleines Kreuz rollt im PH-WLAN herein und schließt ablenkende Tabs, mit acht Aktionen im Wechsel
 - Zeitplan pro Tag, dazu «Heute frei», «Wach bis» und 15 Minuten Pause
 - Sieben Kreuzfarben, das Fenster passt sich sanft an
 - Waagrechte und senkrechte Tabs, auch eingeklappt

@@ -134,6 +134,36 @@ jobs:
           if (Select-String -Path $ini -Pattern '=1$' -Quiet) { throw 'something is on after a fresh install' }
           Move-Item "$ini.bak" $ini -Force
 
+      - name: Shortcuts and palette (real key presses, one shortcut taken by another program)
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Xob\xob.exe'
+          Get-Process xob -ErrorAction SilentlyContinue | Stop-Process -Force
+          $ini = Join-Path $env:LOCALAPPDATA 'Xob\einstellungen.ini'
+          Copy-Item $ini "$ini.bak"
+          # the other program: holds Ctrl+Alt+F9
+          @'
+          Add-Type -Namespace W -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern bool RegisterHotKey(System.IntPtr h, int id, uint m, uint vk);'
+          [W.K]::RegisterHotKey([IntPtr]::Zero, 1, 3, 0x78) | Set-Content "$env:RUNNER_TEMP\belegt.txt"
+          Start-Sleep 300
+          '@ | Set-Content "$env:RUNNER_TEMP\belegt.ps1"
+          $other = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$env:RUNNER_TEMP\belegt.ps1`"" -PassThru -WindowStyle Hidden
+          for ($i = 0; $i -lt 40 -and -not (Test-Path "$env:RUNNER_TEMP\belegt.txt"); $i++) { Start-Sleep 1 }
+          Write-Host "other program has Ctrl+Alt+F9: $(Get-Content "$env:RUNNER_TEMP\belegt.txt")"
+          $out = "$env:RUNNER_TEMP\pruefe.txt"
+          $p = Start-Process $exe -ArgumentList '--pruefe', "`"$out`"" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p | Stop-Process -Force; throw 'test does not end' }
+          Stop-Process -Id $other.Id -Force
+          $f = Join-Path $env:LOCALAPPDATA 'Xob\protokoll.txt'; if (Test-Path $f) { Get-Content $f }
+          Get-Content $out -Encoding UTF8
+          if (Select-String -Path $out -Pattern '^FEHLER' -Quiet) { throw 'shortcut test failed' }
+          $l = Get-ChildItem ([Environment]::GetFolderPath('Programs')) -Filter 'Ipmok*.lnk'
+          if (@($l).Count -ne 1) { throw "focus shortcuts: $(@($l).Count)" }
+          $hk = (New-Object -ComObject WScript.Shell).CreateShortcut($l.FullName).Hotkey
+          Write-Host "$($l.Name): $hk"
+          if ($hk -notmatch 'F7$') { throw 'focus shortcut not changed' }
+          Move-Item "$ini.bak" $ini -Force
+
       - name: Pictures of every page
         continue-on-error: true
         shell: powershell
@@ -173,6 +203,7 @@ jobs:
           $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$env:RUNNER_TEMP\Setup.ps1`" -Uninstall" -Wait -PassThru
           if (Test-Path $app) { throw 'program folder still there' }
           if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Xob') { throw 'still listed under Apps' }
+          if (Get-ChildItem ([Environment]::GetFolderPath('Programs')) -Filter 'Ipmok*.lnk') { throw 'focus shortcut left behind' }
           if (Get-ScheduledTask -TaskName 'Etsik*', 'Ipmok*' -ErrorAction SilentlyContinue) { throw 'tasks left behind' }
           if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xob' -ErrorAction SilentlyContinue) { throw 'autostart left behind' }
           if (Test-Path (Join-Path $env:LOCALAPPDATA 'loaleo\zeiten.ini')) { throw 'shared times left behind' }

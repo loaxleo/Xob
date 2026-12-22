@@ -3,6 +3,6 @@
     // the one place for the version: Setup, workflow and updates read it from here
     static partial class Xob
     {
-        public const string Version = "1.1.1";
+        public const string Version = "1.2.0";
     }
 }

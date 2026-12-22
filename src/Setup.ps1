@@ -26,7 +26,7 @@ $Programs    = [Environment]::GetFolderPath('Programs')
 $Desktop     = [Environment]::GetFolderPath('Desktop')
 $StartLink   = Join-Path $Programs "$AppName.lnk"
 $DesktopLink = Join-Path $Desktop "$AppName.lnk"
-$HotkeyLinks = @('Ipmok Fokusmodus (Strg+Alt+M).lnk', 'Ipmok Focus mode (Ctrl+Alt+M).lnk', 'Etsik Fokusmodus (Strg+Alt+M).lnk', 'Etsik Focus mode (Ctrl+Alt+M).lnk') | ForEach-Object { Join-Path $Programs $_ }
+$HotkeyLinks = @('Ipmok Fokusmodus (*).lnk', 'Ipmok Focus mode (*).lnk', 'Etsik Fokusmodus (*).lnk', 'Etsik Focus mode (*).lnk' | ForEach-Object { Get-ChildItem -Path $Programs -Filter $_ -ErrorAction SilentlyContinue } | ForEach-Object { $_.FullName })   # the shortcut can be changed in Xob
 $PsExe       = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
 $IpmokState  = Join-Path $env:LOCALAPPDATA 'Etsik'   # Ipmok was called Etsik: data folder and admin tasks keep that name
 $IpmokSecure = Join-Path $env:ProgramData 'Etsik'
@@ -117,7 +117,7 @@ function Build-Apps {
     # xob.exe: the window with Ipmok and Xifez inside
     $xifez = 'App.cs', 'Acts.cs', 'Rules.cs', 'Bridge.cs' | ForEach-Object { "$InstallDir\xifez\$_" }
     Invoke-Csc $Exe "$InstallDir\xob.ico" @('/define:XOB', '/main:XobApp.Program', '/r:UIAutomationClient.dll', '/r:UIAutomationTypes.dll', '/r:WindowsBase.dll') `
-        (@("$InstallDir\Xob.cs", "$IpmokDir\App.cs") + $xifez + $common)
+        (@("$InstallDir\Xob.cs", "$InstallDir\Tasten.cs", "$InstallDir\Palette.cs", "$IpmokDir\App.cs") + $xifez + $common)
 }
 
 function New-Shortcut([string]$Path) {
@@ -214,7 +214,7 @@ if ($Uninstall) {
     # Windows already asked "uninstall?" - no second question
     Set-Location $env:TEMP
     Stop-Apps
-    Remove-Item -LiteralPath $HotkeyLinks -ErrorAction SilentlyContinue
+    foreach ($h in $HotkeyLinks) { Remove-Item -LiteralPath $h -ErrorAction SilentlyContinue }
     if (Test-Path -LiteralPath "$IpmokDir\Background.ps1") { & $PsExe -NoProfile -ExecutionPolicy Bypass -File "$IpmokDir\Background.ps1" -Remove }
     if ((Test-TaskExists $CleanupTask) -or (Test-TaskExists $UpdateTask) -or (Test-Path -LiteralPath $IpmokSecure)) {
         if (-not (Invoke-Admin 'remove-all')) { [void](Show-Box (Tx "Die Aufgaben mit Adminrechten konnten nicht entfernt werden.`n$IpmokSecure" "The tasks with admin rights could not be removed.`n$IpmokSecure") 'OK' 'Warning') }
@@ -249,7 +249,7 @@ $hadIpmok  = (Test-Path -LiteralPath $Old.IpmokKey) -or (Test-Path -LiteralPath 
 $hadXifez  = (Test-Path -LiteralPath $Old.XifezKey) -or (Test-Path -LiteralPath (Join-Path $Old.XifezDir 'Xifez.exe'))
 $xifezAuto = [bool](Get-ItemProperty -Path $RunKey -Name 'Xifez' -ErrorAction SilentlyContinue)
 $wantDesktop = (-not $isUpdate) -or (Test-Path -LiteralPath $DesktopLink) -or (Test-Path -LiteralPath $Old.Links[1]) -or (Test-Path -LiteralPath $Old.Links[3])
-$hadHotkey = [bool]($HotkeyLinks | Where-Object { Test-Path -LiteralPath $_ })
+$hadHotkey = $HotkeyLinks.Count -gt 0
 $download  = if ($Update) { $null } else { Get-DownloadToDelete }
 
 try {
@@ -319,7 +319,7 @@ try {
 # --- Ipmok's background work: only while Ipmok is on ------------------------------------
 if ((Get-XobSetting 'etsik' '0') -eq '1') {
     if ($hadHotkey -or $hadIpmok) {
-        Remove-Item -LiteralPath $HotkeyLinks -ErrorAction SilentlyContinue
+        foreach ($h in $HotkeyLinks) { Remove-Item -LiteralPath $h -ErrorAction SilentlyContinue }
         Start-Process -FilePath $IpmokExe -ArgumentList '--hotkey on' -Wait
     }
     & $PsExe -NoProfile -ExecutionPolicy Bypass -File "$IpmokDir\Background.ps1" -Sync -Apply

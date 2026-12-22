@@ -1403,7 +1403,7 @@ namespace XifezApp
         public static float Scale = 1f;
         public static float Zoom = 1f;   // Xob shows the window bigger; the cross on the screen stays its size
         public static int S(float v) { return (int)Math.Round(v * Scale); }
-        public static Font Normal, Bold, Small, SmallBold, Title;
+        public static Font Normal, Bold, Small, SmallBold, Title, Head;
 
         public static void Load()
         {
@@ -1418,7 +1418,7 @@ namespace XifezApp
             }
             Normal = Make("Segoe UI", 13); Bold = Make("Segoe UI Semibold", 13);
             Small = Make("Segoe UI", 11); SmallBold = Make("Segoe UI Semibold", 11);
-            Title = Make("Segoe UI Semibold", 15);
+            Title = Make("Segoe UI Semibold", 15); Head = Make("Segoe UI Semibold", 20);
         }
         static Font Make(string name, float px) { return new Font(name, px * Scale, GraphicsUnit.Pixel); }
 
@@ -1966,8 +1966,9 @@ namespace XifezApp
             if (page == "")
             {
                 string brand = App.Embedded ? App.Name : "loaleo";
-                int lw = Measure(g, brand, Theme.Bold, Size.Empty, Base).Width;
-                Draw(g, brand, Theme.Bold, new Rectangle(m, top, lw + S(4), head), p.Text, Lft);
+                Font bf = App.Embedded ? Theme.Head : Theme.Bold;   // in Xob as big as its page titles
+                int lw = Measure(g, brand, bf, Size.Empty, Base).Width;
+                Draw(g, brand, bf, new Rectangle(m, top, lw + S(4), head), p.Text, Lft);
                 if (!App.Embedded)   // in Xob: light/dark, colour and cross colour are under Settings
                 {
                 float q = 6.5f * Theme.Scale, my = top + S(15);
