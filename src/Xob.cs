@@ -1163,6 +1163,7 @@ namespace XobApp
         {
             string mode = args.Length > 0 ? args[0].ToLowerInvariant() : "";
             bool still = mode == "--still";
+            if (mode == "--symbol") { Symbol.Refresh(); return 0; }   // Setup, after every install and update
             bool created;
             using (var mutex = new Mutex(true, "Local\\loaleoXob", out created))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\loaleoXob.show"))
@@ -1209,6 +1210,7 @@ namespace XobApp
                 }
 
                 if (still && !Shell.Stays) return 0;   // started with Windows, but nothing runs in the background
+                Symbol.RefreshInBackground();
                 var form = new Shell(still, wake, free);
                 if (mode == "--wach") wake.Set();
                 new Thread(delegate()

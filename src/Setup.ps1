@@ -117,7 +117,7 @@ function Build-Apps {
     # xob.exe: the window with Ipmok and Xifez inside
     $xifez = 'App.cs', 'Acts.cs', 'Rules.cs', 'Bridge.cs' | ForEach-Object { "$InstallDir\xifez\$_" }
     Invoke-Csc $Exe "$InstallDir\xob.ico" @('/define:XOB', '/main:XobApp.Program', '/r:UIAutomationClient.dll', '/r:UIAutomationTypes.dll', '/r:WindowsBase.dll') `
-        (@("$InstallDir\Xob.cs", "$InstallDir\Tasten.cs", "$InstallDir\Palette.cs", "$IpmokDir\App.cs") + $xifez + $common)
+        (@("$InstallDir\Xob.cs", "$InstallDir\Tasten.cs", "$InstallDir\Palette.cs", "$InstallDir\Symbol.cs", "$IpmokDir\App.cs") + $xifez + $common)
 }
 
 function New-Shortcut([string]$Path) {
@@ -310,6 +310,10 @@ try {
     Set-ItemProperty -Path $UninstKey -Name EstimatedSize -Value $sizeKB -Type DWord
     Set-ItemProperty -Path $UninstKey -Name NoModify      -Value 1 -Type DWord
     Set-ItemProperty -Path $UninstKey -Name NoRepair      -Value 1 -Type DWord
+
+    # the icon of this version for all shortcuts, also in the taskbar (Symbol.cs)
+    $p = Start-Process -FilePath $Exe -ArgumentList '--symbol' -PassThru
+    if (-not $p.WaitForExit(20000)) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }
 } catch {
     if ($env:LOALEO_CI) { Write-Host $_.InvocationInfo.PositionMessage }
     [void](Show-Box (Tx "Xob konnte nicht installiert werden.`n`n$($_.Exception.Message)" "Xob could not be installed.`n`n$($_.Exception.Message)") 'OK' 'Error')

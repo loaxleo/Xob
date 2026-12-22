@@ -134,6 +134,37 @@ jobs:
           if (Select-String -Path $ini -Pattern '=1$' -Quiet) { throw 'something is on after a fresh install' }
           Move-Item "$ini.bak" $ini -Force
 
+      - name: Icon of the taskbar, Start menu and desktop follows every new version
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Xob'; $exe = Join-Path $dir 'xob.exe'
+          $sh = New-Object -ComObject WScript.Shell
+          $start = Join-Path ([Environment]::GetFolderPath('Programs')) 'Xob.lnk'
+          $pin = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+          New-Item -ItemType Directory $pin -Force | Out-Null
+          function Icon($l) { $sh.CreateShortcut($l).IconLocation }
+          function Now { $h = (Get-FileHash "$dir\xob.ico" -Algorithm SHA256).Hash.Substring(0, 8).ToLower(); "$dir\xob-$h.ico,0" }
+          Write-Host "after setup: $(Icon $start)"
+          if ((Icon $start) -ne (Now)) { throw 'start menu: wrong icon after setup' }
+          # pinned with the old icon, and a foreign program that must stay as it is
+          $l = $sh.CreateShortcut("$pin\Xob.lnk"); $l.TargetPath = $exe; $l.IconLocation = "$exe,0"; $l.Save()
+          $l = $sh.CreateShortcut("$pin\Fremd.lnk"); $l.TargetPath = "$env:WINDIR\notepad.exe"; $l.IconLocation = "$env:WINDIR\notepad.exe,0"; $l.Save()
+          $foreign = (Get-FileHash "$pin\Fremd.lnk").Hash
+          Start-Process $exe -ArgumentList '--symbol' -Wait
+          if ((Icon "$pin\Xob.lnk") -ne (Now)) { throw 'pinned shortcut keeps the old icon' }
+          # a later version with another drawing, noticed by a normal start of Xob
+          Copy-Item "$dir\xob.ico" "$env:RUNNER_TEMP\xob.ico"; $before = Now
+          Copy-Item "$dir\etsik\etsik.ico" "$dir\xob.ico" -Force
+          if ((Now) -eq $before) { throw 'test icon is the same' }
+          $p = Start-Process $exe -PassThru; Start-Sleep 8; Stop-Process -Id $p.Id -Force
+          foreach ($x in $start, "$pin\Xob.lnk") { Write-Host "new drawing: $(Icon $x)"; if ((Icon $x) -ne (Now)) { throw "not updated: $x" } }
+          if (@(Get-ChildItem $dir -Filter 'xob-*.ico').Count -ne 1) { throw 'old icon files left' }
+          if ((Get-FileHash "$pin\Fremd.lnk").Hash -ne $foreign) { throw 'foreign shortcut changed' }
+          Copy-Item "$env:RUNNER_TEMP\xob.ico" "$dir\xob.ico" -Force
+          Start-Process $exe -ArgumentList '--symbol' -Wait
+          if ((Icon $start) -ne $before) { throw 'not back to the real icon' }
+          Remove-Item "$pin\Xob.lnk", "$pin\Fremd.lnk"
+
       - name: Shortcuts and palette (real key presses, one shortcut taken by another program)
         shell: powershell
         run: |

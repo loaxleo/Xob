@@ -1,6 +1,10 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.2.1 | 22.12.2026 | Symbol in der Taskleiste
+- Taskleiste, Startmenü und Desktop zeigen das aktuelle Xob-Symbol
+- Das Symbol wird bei jedem Update und jedem Start von selbst aufgefrischt
+
 # Xob 1.2.0 | 22.12.2026 | Neue Startseite, Befehlspalette und eigene Tastenkürzel
 - Startseite mit Schnellaktionen, Apps zum Ein- und Ausschalten und allen Tastenkürzeln
 - Befehlspalette: alles per Tastatur, auch bei geschlossenem Fenster; zuerst aus, einschalten unter Einstellungen
