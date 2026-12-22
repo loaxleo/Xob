@@ -87,7 +87,8 @@ namespace XobApp
 
     static class Tx
     {
-        public static bool En { get { return !Settings.All && Settings.Get("sprache", "de") == "en"; } }
+        public static bool ForceEn;   // pictures
+        public static bool En { get { return ForceEn || !Settings.All && Settings.Get("sprache", "de") == "en"; } }
         public static string T(string de, string en) { return En ? en : de; }
     }
 
@@ -1043,13 +1044,16 @@ namespace XobApp
             try { XifezApp.Theme.Load(); xifez = new XifezApp.MainForm(false); Embed(xifez); } catch (Exception ex) { Xob.Log("bilder xifez", ex); }
             Settings.All = true;
             try { Loaleo.L.Load("de"); XifezApp.Tx.En = false; if (xifez != null) xifez.Relabel(); } catch (Exception ex) { Xob.Log("bilder sprache", ex); }
-            foreach (string look in new[] { "graphit", "weiss", "himmel", "rose" })
+            foreach (string l0 in new[] { "graphit", "weiss", "himmel", "rose", "sand", "en" })
             {
-                Loaleo.Theme.Use(look);
-                bool active = look == "graphit" || look == "himmel";
+                string look = l0;
+                Tx.ForceEn = l0 == "en";
+                if (Tx.ForceEn) try { Loaleo.L.Load("en"); XifezApp.Tx.En = true; if (xifez != null) xifez.Relabel(); } catch (Exception ex) { Xob.Log("bilder sprache", ex); }
+                Loaleo.Theme.Use(Tx.ForceEn ? "graphit" : look);
+                bool active = look == "graphit" || look == "himmel" || look == "sand";
                 XifezApp.Guard.Awake = active; muted = active;
                 LookChanged();
-                foreach (string pg in new[] { "start", "home", "taste", "etsik", "etsik-battery", "etsik-times", "etsik-type", "etsik-rules", "etsik-calendar", "etsik-auto", "etsik-startup", "xifez", "xifez-Zeiten", "xifez-Seiten", "xifez-Animationen", "xifez-Zeit eintippen", "xifez-Kalender", "xifez-Wo", "settings", "news" })
+                foreach (string pg in new[] { "start", "home", "taste", "etsik", "etsik-battery", "etsik-times", "etsik-type", "etsik-rules", "etsik-calendar", "etsik-auto", "etsik-startup", "etsik-running", "etsik-done", "etsik-result", "etsik-startupfull", "etsik-batteryfull", "etsik-hogs", "etsik-hog", "xifez", "xifez-Zeiten", "xifez-Seiten", "xifez-Animationen", "xifez-Zeit eintippen", "xifez-Kalender", "xifez-Wo", "settings", "news" })
                 {
                     string[] sub = pg.Split('-');
                     if (sub[0] == "xifez" && xifez != null) xifez.Go(sub.Length > 1 ? sub[1] : "");
@@ -1168,6 +1172,34 @@ namespace XobApp
                 ClickOn(xifez, S(316 + 40), S(19));
                 ok("   zurueck: " + xifez.Page, xifez.Page == "");
             }
+            // checks of behaviour, reported only
+            try
+            {
+                XifezApp.Guard.Everywhere = true;
+                var full = new XifezApp.Day(); for (int i = 0; i < 48; i++) full.S[i] = true;
+                for (int i = 0; i < 7; i++) XifezApp.Guard.SavePlan(i, full);
+                XifezApp.Guard.FreeToday = false;
+                XifezApp.Guard.Refresh();
+                o.Add("BEFUND nach Plan wach: " + XifezApp.Guard.Awake + " (" + XifezApp.Guard.State + ", " + XifezApp.Guard.Hint + ")");
+                XifezApp.Guard.External(false);
+                o.Add("BEFUND nach «Schlafen lassen» noch wach: " + XifezApp.Guard.Awake);
+                for (int i = 0; i < 7; i++) XifezApp.Guard.SavePlan(i, new XifezApp.Day());
+                XifezApp.Guard.Refresh();
+                Loaleo.Settings.Set("xifez", "1");
+                o.Add("BEFUND vor Fokus wach: " + XifezApp.Guard.Awake);
+                Loaleo.Partner.Focus(true);
+                for (int i = 0; i < 400 && !XifezApp.Guard.Awake; i++) { Application.DoEvents(); Thread.Sleep(10); }
+                o.Add("BEFUND Fokus an, Xifez wach: " + XifezApp.Guard.Awake);
+                Loaleo.Partner.Focus(false);
+                for (int i = 0; i < 400 && XifezApp.Guard.Awake; i++) { Application.DoEvents(); Thread.Sleep(10); }
+                o.Add("BEFUND Fokus aus, Xifez noch wach: " + XifezApp.Guard.Awake);
+                XifezApp.Guard.External(false);
+                Loaleo.Settings.Set("xifez", "0");
+                ShowPage("etsik"); etsik.ShowFor("rules"); Activate();
+                Press(Keys.Escape);
+                o.Add("BEFUND Esc auf Unterseite: Seite " + (etsik == null ? "-" : etsik.View) + ", Fenster offen: " + Visible);
+            }
+            catch (Exception ex) { o.Add("BEFUND Ausnahme: " + ex); }
             File.WriteAllLines(file, o.ToArray(), Encoding.UTF8);
             quitting = true;
         }

@@ -2961,8 +2961,47 @@ namespace Loaleo
         public string View { get { return view; } }
         public Control Entry(string title) { foreach (Control c in body.Controls) { Row r = c as Row; if (r != null && r.Title == title) return r; } return null; }
         public Control Back { get { return backLink; } }
+        // also states that need a running job, a battery or many programs: examples, not from this PC
         public void ShowFor(string v)
         {
+            job = null;
+            bool en = L.Code == "en";
+            if (v == "running" || v == "done")
+            {
+                job = new Job("cleanup", "", Path.Combine(Path.GetTempPath(), "xob-bild.txt")) { Seen = true, Step = 4, Total = 9, StepText = en ? "Emptying browser caches" : "Browser-Zwischenspeicher leeren", Done = v == "done" };
+                job.Result["freed"] = "12.4";
+                ShowView("main");
+                return;
+            }
+            if (v == "result")
+            {
+                job = new Job("check", "", null) { Seen = true, Done = true };
+                foreach (string t in new[] { "cleanup|12.4", "apps|7", "av|old", "disk|", "startup|9", "wu|3" }) job.Todos.Add(t.Split('|'));
+                ShowView("job");
+                return;
+            }
+            if (v == "startupfull")
+            {
+                startupItems = new List<StartupItem>();
+                foreach (string t in new[] { "Microsoft OneDrive", "Spotify", "Realtek HD Audio Universal Service", "Brave", "Claude", "Discord" }) startupItems.Add(new StartupItem { Name = t, Display = t, System = startupItems.Count % 2 == 0, Enabled = startupItems.Count < 3 });
+                v = "startup";
+            }
+            if (v == "batteryfull")
+            {
+                Battery.Full = 41200; Battery.Design = 50000; Battery.Cycles = 312; Battery.History.Clear();
+                for (int i = 0; i < 12; i++) Battery.History.Add(new BatteryPoint { Date = new DateTime(2026, i + 1, 15), Full = 48000 - i * 620, Design = 50000 });
+                v = "battery";
+            }
+            if (v == "hogs" || v == "hog")
+            {
+                hogItems = new List<Hog>();
+                foreach (string t in new[] { "SWSetup|driver|3.4", "Ferienvideo Sommer 2026 lang.mp4|file|1.9", "Vivaldi|rest|1.3", "OneNote|backup|1.3", "Setup.exe|installer|0.4" })
+                {
+                    string[] q = t.Split('|');
+                    hogItems.Add(new Hog { Name = q[0], Kind = q[1], Size = (long)(double.Parse(q[2], System.Globalization.CultureInfo.InvariantCulture) * 1073741824), Place = @"C:\Users\Name\Videos", Paths = new[] { q[0] } });
+                }
+                hog = hogItems[1];
+            }
             ShowView(v);
         }
 
