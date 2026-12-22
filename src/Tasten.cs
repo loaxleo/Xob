@@ -342,7 +342,7 @@ namespace XobApp
         void KeysCard(Graphics g, Pal p, Rectangle r)
         {
             Art.Card(g, r, S(8), p.Card, p.Edge);
-            int rh = S(46), y = r.Y + S(4), n = 0, pad = S(16);
+            int rh = S(38), y = r.Y + S(2), n = 0, pad = S(16);
             foreach (string s in Shortcuts.Ids)
             {
                 string id = s;
@@ -360,12 +360,12 @@ namespace XobApp
                 int right = r.Right - pad;
                 if (rec == id)
                 {
-                    var f = new Rectangle(right - S(136), y + S(8), S(136), rh - S(16));
+                    var f = new Rectangle(right - S(136), y + S(5), S(136), rh - S(10));
                     Art.Card(g, f, S(4), p.Bg, p.Edge);
                     using (var b = new SolidBrush(p.Accent)) g.FillRectangle(b, f.X + S(3), f.Bottom - S(2), f.Width - S(6), S(2));
                     string t = recNow == null ? "" : recNow.Text + "+";
                     Draw(g, t, small, new Rectangle(f.X + S(10), f.Y, f.Width - S(20), f.Height), p.Text, Lft);
-                    if (t == "") using (var pen = new Pen(p.Text)) g.DrawLine(pen, f.X + S(10), f.Y + S(8), f.X + S(10), f.Bottom - S(8));
+                    if (t == "") using (var pen = new Pen(p.Text)) g.DrawLine(pen, f.X + S(10), f.Y + S(7), f.X + S(10), f.Bottom - S(7));
                     right = f.X;
                 }
                 else

@@ -3263,7 +3263,7 @@ namespace Loaleo
             {
                 bool list = view == "main";
                 header.Visible = !list;
-                page.Padding = list ? new Padding(0) : new Padding(Theme.S(4), Theme.S(13), Theme.S(4), Theme.S(13));
+                page.Padding = list ? new Padding(0) : new Padding(Theme.S(4), 0, Theme.S(4), 0);
                 page.PerformLayout();
             }
             y = Theme.S(10);
@@ -3379,7 +3379,7 @@ namespace Loaleo
         {
             hero.SuspendLayout();
             while (hero.Controls.Count > 0) hero.Controls[0].Dispose();
-            int w = hero.Width, dy = Theme.S(180);   // middle of the button = middle of the cross in Xifez
+            int w = hero.Width, dy = Theme.S(155);   // middle of the button = middle of the cross in Xifez
             dial = new Dial();
             dial.Click += delegate { ToggleFocus(); };
             dial.SetBounds((w - Theme.S(214)) / 2, dy - Theme.S(107), Theme.S(214), Theme.S(214));
@@ -3442,7 +3442,7 @@ namespace Loaleo
             add(L.T("set.xifez"), null, Partner.On ? 1 : 0, delegate { Settings.Set("xifez", Partner.On ? "0" : "1"); x.Seg = Partner.On ? 1 : 0; x.Invalidate(); });
             x = rows[rows.Count - 1];
             // beside the button and its text: the middle of both is the same
-            int h = Theme.S(43), top = Theme.S(205) - page.Top - rows.Count * h / 2;
+            int h = Theme.S(43), top = Theme.S(180) - page.Top - rows.Count * h / 2;
             for (int i = 0; i < rows.Count; i++)
             {
                 rows[i].SetBounds(0, top + i * h, body.ClientSize.Width, h);
@@ -3508,7 +3508,7 @@ namespace Loaleo
 
         List<StartupItem> startupItems = new List<StartupItem>();
         int startupPage;
-        static int StartupPerPage { get { return App.Embedded ? 5 : 4; } }
+        const int StartupPerPage = 4;
 
         void ShowStartup()
         {

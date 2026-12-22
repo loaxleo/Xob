@@ -343,8 +343,8 @@ namespace XobApp
         Font normal, bold, small, smallBold, tiny, title, pageTitle;
 
         // one line for every head: "Xob" in the side bar, the page names, Ipmok and Xifez, minimise and close
-        const int WinW = 1000, WinH = 640, SideW = 280;
-        const int HeadMid = 70;   // vertical middle of the head line
+        const int WinW = 1000, WinH = 500, SideW = 280;
+        const int HeadMid = 54;   // vertical middle of the head line
         new const int Left = 312;     // where every page starts: titles, lists, the names of Ipmok and Xifez
 
         const TextFormatFlags Base = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
@@ -534,7 +534,7 @@ namespace XobApp
             f.Visible = false;
             Controls.Add(f);
             // the same area as the cards of the start page; the title above is Xob's
-            f.Bounds = new Rectangle(S(Left), S(104), S(664), S(464));
+            f.Bounds = new Rectangle(S(Left), S(88), S(664), S(388));
         }
 
         public void OpenOn(string p)
@@ -704,29 +704,29 @@ namespace XobApp
 
         void Side(Graphics g, Pal p, int h)
         {
-            Art.Logo(g, "xob", new RectangleF(S(16), S(50), S(40), S(40)));
-            Draw(g, Xob.Name, bold, new Rectangle(S(68), S(50), S(150), S(20)), p.Text, Lft);
+            Art.Logo(g, "xob", new RectangleF(S(16), S(34), S(40), S(40)));
+            Draw(g, Xob.Name, bold, new Rectangle(S(68), S(34), S(150), S(20)), p.Text, Lft);
             string v = updateText ?? (updateVersion != null ? updateVersion + Tx.T(" installieren", " install") : "v" + Xob.Version);
-            var vr = new Rectangle(S(68), S(70), Width0(g, v, small) + S(4), S(20));
+            var vr = new Rectangle(S(68), S(54), Width0(g, v, small) + S(4), S(20));
             bool vh = Add("version", vr, delegate { if (updateVersion != null) InstallUpdate(); else CheckInBackground(true); });
             Draw(g, v, small, vr, vh ? p.Text : updateVersion != null && updateText == null ? p.Accent : p.Muted, Lft);
             if (updateText == null)
             {
                 string nt = Tx.T("Versionshinweise", "Release notes");
-                var nr = new Rectangle(vr.Right + S(6), S(70), Width0(g, nt, tiny) + S(4), S(20));
+                var nr = new Rectangle(vr.Right + S(6), S(54), Width0(g, nt, tiny) + S(4), S(20));
                 bool nh = Add("s-news", nr, delegate { ShowPage("news"); });
                 Draw(g, nt, tiny, nr, page == "news" || nh ? p.Text : p.Muted, Lft);
             }
 
             // search: opens the command palette
-            var sr = new Rectangle(S(16), S(108), S(248), S(32));
+            var sr = new Rectangle(S(16), S(92), S(248), S(32));
             bool sh = Add("suche", sr, OpenPalette);
             Art.Card(g, sr, S(4), sh ? p.Hover : p.Card, p.Edge);
             using (var pen = new Pen(p.Muted)) g.DrawLine(pen, sr.X + S(3), sr.Bottom - 1, sr.Right - S(4), sr.Bottom - 1);
             Draw(g, Tx.T("Suchen", "Search"), small, new Rectangle(sr.X + S(12), sr.Y, S(180), sr.Height), p.Muted, Lft);
             Art.Icon(g, "search", new RectangleF(sr.Right - S(28), sr.Y + S(8), S(16), S(16)), p.Soft);
 
-            int y = S(156), rw = S(256);
+            int y = S(140), rw = S(256);
             Action<string, string, string, bool> row = delegate(string k, string name, string val, bool web)
             {
                 var r = new Rectangle(S(8), y, rw, S(38));
@@ -755,12 +755,12 @@ namespace XobApp
             }
 
             // bottom, always at the same place: settings, light/dark, colour
-            y = h - S(54);
+            y = h - S(62);
             rw = S(184);
             row("settings", Tx.T("Einstellungen", "Settings"), "", false);
             {
-                float q = 6 * Scale, my = h - S(54) + S(19);
-                var hr = new Rectangle(S(204), h - S(54) + S(6), S(26), S(26));
+                float q = 6 * Scale, my = h - S(62) + S(19);
+                var hr = new Rectangle(S(204), h - S(62) + S(6), S(26), S(26));
                 float mx = hr.X + hr.Width / 2f;
                 Color c = Add("hell", hr, ToggleLook) ? p.Text : p.Muted;
                 using (var b = new SolidBrush(c)) g.FillPie(b, mx - q, my - q, 2 * q, 2 * q, 90, 180);
@@ -794,17 +794,17 @@ namespace XobApp
         void HomePage(Graphics g, Pal p)
         {
             PageTitle(g, p, Tx.T("Startseite", "Home"));
-            Caption(g, p, Tx.T("Schnellaktionen", "Quick actions"), Left, 104);
+            Caption(g, p, Tx.T("Schnellaktionen", "Quick actions"), Left, 88);
             bool ip = Settings.On("etsik"), xi = Settings.On("xifez") && xifez != null, awake = XifezApp.Guard.Awake;
             Action<int, string, string, bool, Action> tile = delegate(int n, string k, string label, bool can, Action act)
             {
-                var r = new Rectangle(S(Left) + n * S(169), S(132), S(157), S(84));
+                var r = new Rectangle(S(Left) + n * S(169), S(116), S(157), S(68));
                 bool hv = can && Add("q-" + k, r, act);
                 Art.Card(g, r, S(8), hv ? p.Hover : p.Card, p.Edge);
                 Color ic = !can ? p.Off : k == "etsik" || k == "xifez" ? (Active(k) ? XifezApp.Theme.CrossColor : p.Text) : p.Soft;
-                Art.Icon(g, k, new RectangleF(r.X + S(16), r.Y + S(16), S(20), S(20)), ic);
-                Draw(g, label, normal, new Rectangle(r.X + S(16), r.Y + S(48), r.Width - S(24), S(22)), can ? p.Text : p.Muted, Lft);
-                if (k == "trainer" || k == "prise") Art.Icon(g, "out", new RectangleF(r.Right - S(26), r.Y + S(16), S(10), S(10)), p.Muted);
+                Art.Icon(g, k, new RectangleF(r.X + S(16), r.Y + S(12), S(20), S(20)), ic);
+                Draw(g, label, normal, new Rectangle(r.X + S(16), r.Y + S(38), r.Width - S(24), S(22)), can ? p.Text : p.Muted, Lft);
+                if (k == "trainer" || k == "prise") Art.Icon(g, "out", new RectangleF(r.Right - S(26), r.Y + S(14), S(10), S(10)), p.Muted);
             };
             tile(0, "etsik", ip && muted == null ? Tx.T("Kein Ton", "No sound") : ip && muted == true ? Tx.T("Fokus aus", "Focus off") : Tx.T("Fokus an", "Focus on"), ip && muted != null, delegate
             {
@@ -815,10 +815,10 @@ namespace XobApp
             tile(2, "trainer", "Trainer", true, delegate { Xob.Open(Xob.TrainerUrl); });
             tile(3, "prise", "Prise", true, delegate { Xob.Open(Xob.PriseUrl); });
 
-            Caption(g, p, "Apps", Left, 240);
-            var card = new Rectangle(S(Left), S(268), S(392), S(300));
+            Caption(g, p, "Apps", Left, 202);
+            var card = new Rectangle(S(Left), S(230), S(392), S(244));
             Art.Card(g, card, S(8), p.Card, p.Edge);
-            int y = card.Y, rh = S(75);
+            int y = card.Y, rh = S(61);
             foreach (string k in Apps)
             {
                 string key = k;
@@ -828,15 +828,15 @@ namespace XobApp
                 if (web || on) { if (Add("o-" + k, r, delegate { if (web) Xob.Open(key == "trainer" ? Xob.TrainerUrl : Xob.PriseUrl); else ShowPage(key); })) Art.Fill(g, Rectangle.Inflate(r, -S(4), -S(4)), S(4), p.Hover); }
                 if (y > card.Y) using (var pen = new Pen(p.Line)) g.DrawLine(pen, card.X + 1, y, card.Right - 2, y);
                 Art.Logo(g, k, new RectangleF(r.X + S(18), r.Y + (rh - S(32)) / 2, S(32), S(32)));
-                Draw(g, AppName(k), normal, new Rectangle(r.X + S(64), r.Y + S(18), S(230), S(20)), p.Text, Lft);
-                Draw(g, web ? Tx.T("Im Browser", "In the browser") : AppWhat(k), small, new Rectangle(r.X + S(64), r.Y + S(38), S(230), S(18)), p.Muted, Lft);
+                Draw(g, AppName(k), normal, new Rectangle(r.X + S(64), r.Y + S(11), S(230), S(20)), p.Text, Lft);
+                Draw(g, web ? Tx.T("Im Browser", "In the browser") : AppWhat(k), small, new Rectangle(r.X + S(64), r.Y + S(31), S(230), S(18)), p.Muted, Lft);
                 Add("a-" + k, new Rectangle(r.Right - S(76), r.Y, S(76), rh), delegate { Turn(key, !Settings.On(key)); if (key == "etsik") muted = Loaleo.Sound.Muted; });
                 Switch(g, p, new Rectangle(r.Right - S(58), r.Y, S(40), rh), on);
                 y += rh;
             }
 
-            Caption(g, p, Tx.T("Tastenkürzel", "Shortcuts"), Left + 408, 240);
-            KeysCard(g, p, new Rectangle(S(Left + 408), S(268), S(256), S(300)));
+            Caption(g, p, Tx.T("Tastenkürzel", "Shortcuts"), Left + 408, 202);
+            KeysCard(g, p, new Rectangle(S(Left + 408), S(230), S(256), S(244)));
         }
 
         void PageTitle(Graphics g, Pal p, string t)
@@ -847,9 +847,9 @@ namespace XobApp
         void SettingsPage(Graphics g, Pal p)
         {
             PageTitle(g, p, Tx.T("Einstellungen", "Settings"));
-            Caption(g, p, Tx.T("Allgemein", "General"), Left, 104);
+            Caption(g, p, Tx.T("Allgemein", "General"), Left, 88);
             int rh = S(52), n = 0;
-            var card = new Rectangle(S(Left), S(132), S(392), rh * 4);
+            var card = new Rectangle(S(Left), S(116), S(392), rh * 4);
             Art.Card(g, card, S(8), p.Card, p.Edge);
             Func<string, string, string, Action, Rectangle> line = delegate(string id, string label, string val, Action act)
             {
@@ -869,8 +869,8 @@ namespace XobApp
             Draw(g, Tx.T("Palette: alles per Tastatur, auch bei geschlossenem Fenster.", "Palette: everything by keyboard, even with the window closed."), small, new Rectangle(S(Left), card.Bottom + S(12), S(392), S(18)), p.Muted, Lft);
             Draw(g, Tx.T("Xob bleibt dafür bei der Uhr und startet mit Windows.", "For that, Xob stays by the clock and starts with Windows."), small, new Rectangle(S(Left), card.Bottom + S(30), S(392), S(18)), p.Muted, Lft);
 
-            Caption(g, p, Tx.T("Tastenkürzel", "Shortcuts"), Left + 408, 104);
-            KeysCard(g, p, new Rectangle(S(Left + 408), S(132), S(256), S(312)));
+            Caption(g, p, Tx.T("Tastenkürzel", "Shortcuts"), Left + 408, 88);
+            KeysCard(g, p, new Rectangle(S(Left + 408), S(116), S(256), S(244)));
         }
 
         static string UpdateModeName()
@@ -911,20 +911,20 @@ namespace XobApp
                 string ff = f;
                 string label = f == "Alle" ? Tx.T("Alle", "All") : f;
                 int lw = Width0(g, label, normal);
-                var r = new Rectangle(x - S(4), S(108), lw + S(8), S(30));
+                var r = new Rectangle(x - S(4), S(92), lw + S(8), S(30));
                 bool hv = Add("f-" + f, r, delegate { filter = ff; scroll = 0; Invalidate(); });
-                Draw(g, label, normal, new Rectangle(x, S(108), lw + S(4), S(24)), f == filter || hv ? p.Text : p.Muted, Lft);
-                if (f == filter) using (var b = new SolidBrush(p.Accent)) g.FillEllipse(b, x + lw / 2f - 2.5f * Scale, S(134), 5 * Scale, 5 * Scale);
+                Draw(g, label, normal, new Rectangle(x, S(92), lw + S(4), S(24)), f == filter || hv ? p.Text : p.Muted, Lft);
+                if (f == filter) using (var b = new SolidBrush(p.Accent)) g.FillEllipse(b, x + lw / 2f - 2.5f * Scale, S(118), 5 * Scale, 5 * Scale);
                 x += lw + S(26);
             }
             string ut = updateText ?? (updateVersion != null ? updateVersion + Tx.T(" installieren", " install") : Tx.T("Nach Updates suchen", "Check for updates"));
             int uw = Width0(g, ut, normal);
-            var ur = new Rectangle(w - S(24) - uw, S(108), uw, S(24));
+            var ur = new Rectangle(w - S(24) - uw, S(92), uw, S(24));
             bool uh = updateText == null && Add("check", ur, delegate { if (updateVersion != null) InstallUpdate(); else CheckInBackground(true); });
             Draw(g, ut, normal, ur, uh ? p.Text : updateText != null ? p.Muted : p.Accent, Rgt);
 
             // the list, scrolls with the mouse wheel
-            var area = new Rectangle(S(Left - 16), S(154), w - S(Left - 16) - S(8), h - S(154));
+            var area = new Rectangle(S(Left - 16), S(138), w - S(Left - 16) - S(8), h - S(138));
             GraphicsState keep = g.Save();
             g.SetClip(area);
             int y = area.Y - scroll;
@@ -958,9 +958,9 @@ namespace XobApp
 
         void Start(Graphics g, Pal p, int w, int h)
         {
-            Draw(g, Tx.T("Was soll Xob für dich tun?", "What should Xob do for you?"), pageTitle, new Rectangle(0, S(92), w, S(42)), p.Text, Mid);
-            Draw(g, Tx.T("Alles ist aus. Später auf der Startseite änderbar.", "Everything is off. You can change it later on the start page."), small, new Rectangle(0, S(138), w, S(20)), p.Muted, Mid);
-            int tw = S(200), th = S(236), gap = S(16), x = (w - 4 * tw - 3 * gap) / 2, y = S(204);
+            Draw(g, Tx.T("Was soll Xob für dich tun?", "What should Xob do for you?"), pageTitle, new Rectangle(0, S(60), w, S(42)), p.Text, Mid);
+            Draw(g, Tx.T("Alles ist aus. Später auf der Startseite änderbar.", "Everything is off. You can change it later on the start page."), small, new Rectangle(0, S(106), w, S(20)), p.Muted, Mid);
+            int tw = S(200), th = S(236), gap = S(16), x = (w - 4 * tw - 3 * gap) / 2, y = S(148);
             for (int i = 0; i < 4; i++)
             {
                 int n = i;
@@ -1163,9 +1163,9 @@ namespace XobApp
             string[] names = { null, "Zeiten", "Wo", "Wie streng", "Animationen", "Seiten", "Browser" };
             for (int n = 1; n < names.Length; n++)
             {
-                ClickOn(xifez, S(316 + 60), S((205 - 4 * 43 + 43 * n + 21) * Xob.Zoom));
+                ClickOn(xifez, S(316 + 60), S((180 - 4 * 43 + 43 * n + 21) * Xob.Zoom));
                 ok("Xifez, Klick auf " + names[n] + ": " + xifez.Page, xifez.Page == names[n]);
-                ClickOn(xifez, S(316 + 40), S(34));
+                ClickOn(xifez, S(316 + 40), S(19));
                 ok("   zurueck: " + xifez.Page, xifez.Page == "");
             }
             File.WriteAllLines(file, o.ToArray(), Encoding.UTF8);
@@ -1209,7 +1209,7 @@ namespace XobApp
                 using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
                 try { uint sys = GetDpiForSystem(); if (sys > 0) scale = Math.Max(scale, sys / 96f); } catch (Exception) { }
                 Rectangle room = Screen.PrimaryScreen.WorkingArea;   // small screens: the whole window still fits
-                scale = Math.Min(scale, Math.Min(room.Width / 1000f, room.Height / 640f));
+                scale = Math.Min(scale, Math.Min(room.Width / 1000f, room.Height / 500f));
                 Shell.Scale = scale;
                 // Ipmok and Xifez inside: bigger, but notices and the cross on the screen stay their size
                 Loaleo.App.Embedded = XifezApp.App.Embedded = true;

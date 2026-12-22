@@ -1641,7 +1641,9 @@ namespace XifezApp
         // in Xob: links bleibt das Kreuz, rechts steht alles andere
         int ColX { get { return App.Embedded ? ClientSize.Width - S(323.14f) : 0; } }
         int ColW { get { return ClientSize.Width - ColX; } }
-        int ColH { get { return ClientSize.Height; } }
+        int ColH { get { return ClientSize.Height + 2 * Lift - S(App.Embedded ? 3 : 0); } }
+        static int Lift { get { return S(App.Embedded ? 13 : 0); } }   // ohne Fensterrand: die Seiten sitzen hoeher
+        int CardY { get { return page == "" ? 0 : -Lift; } }
         int Extra { get { return App.Embedded ? Math.Max(0, ColH - S(380)) : 0; } }
         static int Rad { get { return S(App.Embedded ? 4 : 12); } }
         static int CloseW { get { return S(App.Embedded ? 0 : 24); } }   // Platz fuer das x
@@ -1949,11 +1951,11 @@ namespace XifezApp
         // --- Zeichnen ---------------------------------------------------------------
         Rectangle EyeRect { get { Rectangle f = FaceRect; return new Rectangle(f.X + S(80), f.Y + S(95), S(90), S(60)); } }
 
-        Rectangle FaceRect { get { return App.Embedded ? new Rectangle((S(278.5f) - S(250)) / 2, S(55), S(250), S(250)) : new Rectangle(S(25), S(38), S(250), S(250)); } }
+        Rectangle FaceRect { get { return App.Embedded ? new Rectangle((S(278.5f) - S(250)) / 2, S(30), S(250), S(250)) : new Rectangle(S(25), S(38), S(250), S(250)); } }
 
         bool Add(string id, Rectangle r, Action a)
         {
-            if (inCard) r.Offset(ColX, 0);
+            if (inCard) r.Offset(ColX, CardY);
             spots.Add(new Spot { Id = id, R = r, Do = a });
             return hover == id;
         }
@@ -2009,7 +2011,7 @@ namespace XifezApp
             if (App.Embedded)
             {
                 Hero(g);
-                g.TranslateTransform(ColX, 0);
+                g.TranslateTransform(ColX, CardY);
                 inCard = true;
                 if (page == "") { HomeList(g, w); g.ResetTransform(); inCard = false; return; }
             }
@@ -2102,9 +2104,9 @@ namespace XifezApp
             int k = face >= 0 ? face : Guard.State.StartsWith("Schläft") ? 3 : 0;   // sofort da, auch vor dem ersten Takt
             if (faces[k] != null) g.DrawImageUnscaled(faces[k], f.Location);
             if (k == 0) Pupils(g, f);
-            Draw(g, Guard.State, Theme.Title, new Rectangle(0, S(289), w, S(26)), p.Text, Mid);
+            Draw(g, Guard.State, Theme.Title, new Rectangle(0, S(264), w, S(26)), p.Text, Mid);
             bool note = page == "" && version != "v" + App.Version;   // kurze Meldung
-            var hr = new Rectangle(S(20), S(312), w - S(40), S(24));
+            var hr = new Rectangle(S(20), S(287), w - S(40), S(24));
             bool hh = !note && Guard.State == "Schläft" && !Guard.Off && Add("wo", hr, delegate { Go("Wo"); });
             Draw(g, note ? version : Guard.Hint, Theme.Small, hr, hh ? p.Text : p.Muted, Mid | TextFormatFlags.EndEllipsis);
         }
@@ -2115,7 +2117,7 @@ namespace XifezApp
             Palette p = Theme.P;
             int acts = 0;
             for (int i = 0; i < Acts.Names.Length; i++) if (Guard.ActOn(i)) acts++;
-            int n = 0, rows = 8, e = S(3), h = S(43), y0 = S(205) - rows * h / 2, pad = S(17);   // Mitte wie Kreuz samt Text
+            int n = 0, rows = 8, e = S(3), h = S(43), y0 = S(180) - rows * h / 2, pad = S(17);   // Mitte wie Kreuz samt Text
             Action<string, string, int, Action> row = delegate(string text, string value, int on, Action act)
             {
                 int y = y0 + n * h;
@@ -2367,7 +2369,7 @@ namespace XifezApp
             if (t.ForeColor != p.Text) t.ForeColor = p.Text;
             int th = t.PreferredHeight;
             var tb = new Rectangle(box.X + S(10), box.Y + (box.Height - th) / 2, box.Width - S(20), th);
-            if (inCard) tb.Offset(ColX, 0);
+            if (inCard) tb.Offset(ColX, CardY);
             if (t.Bounds != tb) t.Bounds = tb;
         }
 
@@ -2681,7 +2683,7 @@ namespace XifezApp
             if (typer.ForeColor != p.Text) typer.ForeColor = p.Text;
             int th = typer.PreferredHeight;
             Rectangle tb = new Rectangle(box.X + S(10), box.Y + (box.Height - th) / 2, box.Width - S(20), th);
-            if (inCard) tb.Offset(ColX, 0);
+            if (inCard) tb.Offset(ColX, CardY);
             if (typer.Bounds != tb) typer.Bounds = tb;
             var plus = new Rectangle(box.Right, box.Y, w - m + S(10) - box.Right, box.Height);
             Draw(g, "+", Theme.Title, plus, Add("plus", plus, AddTyped) ? p.Text : p.Muted, Mid);
@@ -2795,7 +2797,7 @@ namespace XifezApp
         }
 
         // --- Maus und Tasten ----------------------------------------------------------
-        Point InCard(Point q) { return new Point(q.X - ColX, q.Y); }
+        Point InCard(Point q) { return new Point(q.X - ColX, q.Y - (App.Embedded ? CardY : 0)); }
         Spot At(Point q)
         {
             for (int i = spots.Count - 1; i >= 0; i--) if (spots[i].R.Contains(q)) return spots[i];

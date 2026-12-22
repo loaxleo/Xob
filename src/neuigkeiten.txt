@@ -2,6 +2,7 @@
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
 # Xob 1.3.0 | 22.12.2026 | Ipmok und Xifez nutzen das ganze Fenster
+- Fenster niedriger, kein leerer Streifen mehr unten
 - Links der Knopf oder das Kreuz, rechts alles andere auf einen Blick; «Mehr» braucht es nicht mehr
 - Unterseiten öffnen rechts, Knopf und Kreuz bleiben immer da
 - Schrift und Schalter sind überall gleich wie auf der Startseite
