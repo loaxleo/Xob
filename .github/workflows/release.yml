@@ -64,8 +64,9 @@ jobs:
           'not ours' | Set-Content (Join-Path $dl 'fremd.txt')
           Expand-Archive (Join-Path $dl 'Xob (1).zip') -DestinationPath (Join-Path $dl 'Xob (1)')
           $setup = Get-ChildItem (Join-Path $dl 'Xob (1)') -Recurse -Filter Setup.ps1 | Where-Object { $_.Directory.Name -eq 'src' } | Select-Object -First 1
-          $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$($setup.FullName)`"" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Setup exit code $($p.ExitCode)" }
+          # in this window, so that messages land in the log
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $setup.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Setup exit code $LASTEXITCODE" }
 
       - name: Check the installation and the move
         shell: powershell
@@ -126,8 +127,8 @@ jobs:
           Remove-Item $ini
           Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Xob' -Recurse
           Expand-Archive Xob.zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'fresh') -Force
-          $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$env:RUNNER_TEMP\fresh\Xob\src\Setup.ps1`"" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Setup exit code $($p.ExitCode)" }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\fresh\Xob\src\Setup.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "Setup exit code $LASTEXITCODE" }
           Get-Content $ini
           if (Select-String -Path $ini -Pattern '=1$' -Quiet) { throw 'something is on after a fresh install' }
           Move-Item "$ini.bak" $ini -Force
