@@ -1409,7 +1409,7 @@ namespace XifezApp
         public static void MakeFonts()
         {
             Normal = Make(App.Embedded ? "Mittel" : "Text", 13); Bold = Make("Halbfett", 13);
-            Small = Make("Text", 11.3f); SmallBold = Make("Halbfett", 11.3f);
+            Small = Make("Text", 11.1f); SmallBold = Make("Halbfett", 11.1f);
             Title = Make("Halbfett", 15);
         }
         static Font Make(string kind, float px) { return LoaleoZeiten.Schrift.Make(kind, px * Scale); }

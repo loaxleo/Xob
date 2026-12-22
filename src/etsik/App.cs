@@ -1144,7 +1144,7 @@ namespace Loaleo
         public static void MakeFonts()
         {
             Normal = Px(App.Embedded ? "Mittel" : "Text", 13); Bold = Px("Halbfett", 13);
-            Small = Px("Text", 11.3f); SmallBold = Px("Halbfett", 11.3f);
+            Small = Px("Text", 11.1f); SmallBold = Px("Halbfett", 11.1f);
             Title = Px("Halbfett", 15); Big = Px("Titel", 34);
         }
 
@@ -2141,7 +2141,7 @@ namespace Loaleo
                     part.AddPie(box.X, box.Y, box.Width, box.Height, -90, Math.Min(359.9f, shown));
                     GraphicsState keep = g.Save();
                     g.SetClip(part, CombineMode.Intersect);
-                    using (var pen = new Pen(mark, 1.6f * u)) for (float x = -2 * r; x < 2 * r; x += 9.9f * u) g.DrawLine(pen, cx + x, cy + r, cx + x + 2 * r, cy - r);
+                    using (var pen = new Pen(mark, 1.6f * u)) for (float x = -3 * r; x < r; x += 9.9f * u) g.DrawLine(pen, cx + x, cy + r, cx + x + 2 * r, cy - r);
                     g.Restore(keep);
                 }
             using (var pen = new Pen(line, 1.5f * u)) g.DrawEllipse(pen, box);
