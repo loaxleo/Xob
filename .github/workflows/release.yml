@@ -33,13 +33,15 @@ jobs:
           LOALEO_CI: '1'
           LOALEO_NO_START: '1'
         run: |
-          foreach ($a in @(@{ Repo = 'Etsik'; Tag = 'v7.5.0'; Zip = 'Etsik.zip' }, @{ Repo = 'Xifez'; Tag = 'v1.9.0'; Zip = 'Xifez.zip' })) {
+          foreach ($a in @(@{ Repo = 'Etsik'; Tag = 'v7.5.0'; Zip = 'Etsik.zip'; Arg = '' }, @{ Repo = 'Xifez'; Tag = 'v1.9.0'; Zip = 'Xifez.zip'; Arg = ' -Quiet' })) {
             $old = Join-Path $env:RUNNER_TEMP ('old-' + $a.Repo)
             New-Item -ItemType Directory $old -Force | Out-Null
             Invoke-WebRequest "https://github.com/loaxleo/$($a.Repo)/releases/download/$($a.Tag)/$($a.Zip)" -OutFile (Join-Path $old 'old.zip') -UseBasicParsing
             Expand-Archive (Join-Path $old 'old.zip') -DestinationPath $old
             $setup = Get-ChildItem $old -Recurse -Filter Setup.ps1 | Select-Object -First 1
-            $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$($setup.FullName)`"" -Wait -PassThru
+            # only the setup itself: -Wait would also wait for the app it starts (Xifez always opens at the end)
+            $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$($setup.FullName)`"$($a.Arg)" -PassThru
+            if (-not $p.WaitForExit(300000)) { throw "setup of $($a.Repo) does not end" }
           }
           Start-Sleep 5
           Get-Process Xifez -ErrorAction SilentlyContinue | Stop-Process -Force
