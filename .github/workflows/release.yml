@@ -143,6 +143,17 @@ jobs:
           Get-ChildItem "$env:GITHUB_WORKSPACE\seiten" | Select-Object -ExpandProperty Name
           $f = Join-Path $env:LOCALAPPDATA 'Xob\protokoll.txt'; if (Test-Path $f) { Get-Content $f }
 
+      - name: Pictures to the branch "bilder" (test only, to look at them without downloading the artifact)
+        if: github.ref == 'refs/heads/test'
+        continue-on-error: true
+        shell: powershell
+        run: |
+          cd seiten
+          git init -q; git checkout -q -b bilder
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Bilder $env:GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bilder
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
