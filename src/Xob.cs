@@ -159,6 +159,7 @@ namespace XobApp
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TranslateTransform(r.X, r.Y);
             g.ScaleTransform(r.Width / 100f, r.Height / 100f);
+            if (key == "xob") { Shoebox(g); g.Restore(keep); return; }   // free-standing like the taskbar icon
             Fill(g, new RectangleF(0, 0, 100, 100), 22, Ink);
             using (var w = new SolidBrush(Color.White))
             using (var k = new SolidBrush(Ink))
@@ -205,6 +206,26 @@ namespace XobApp
                 }
             }
             g.Restore(keep);
+        }
+
+        // Xob: a shoebox, white with black lines - visible on light and dark
+        static void Shoebox(Graphics g)
+        {
+            PointF l = new PointF(5, 32), b = new PointF(50, 11), r = new PointF(95, 32), f = new PointF(50, 53);
+            PointF lb = new PointF(5, 68), fb = new PointF(50, 89), rb = new PointF(95, 68);
+            using (var path = new GraphicsPath())
+            {
+                path.AddPolygon(new[] { l, b, r, rb, fb, lb });
+                using (var w = new SolidBrush(Color.White)) g.FillPath(w, path);
+                using (var pen = new Pen(Ink, 8) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    g.DrawPath(pen, path);
+                    g.DrawLines(pen, new[] { l, f, r });
+                    g.DrawLine(pen, f, fb);
+                    pen.Width = 6.4f;
+                    g.DrawLines(pen, new[] { new PointF(5, 44), new PointF(50, 65), new PointF(95, 44) });
+                }
+            }
         }
 
         // line icon on a 20 x 20 grid

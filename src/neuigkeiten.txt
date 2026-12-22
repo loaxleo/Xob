@@ -1,6 +1,9 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.0.1 | 22.12.2026 | Neues Logo
+- Xob ist jetzt ein Schuhkarton: weiss mit schwarzen Linien, wie Ipmok und Xifez ohne Kachel
+
 # Xob 1.0.0 | 22.12.2026 | Ipmok und Xifez in einem Fenster
 - Etsik heisst jetzt Ipmok (Kiste und Box wären doppelt gewesen)
 - Beim ersten Start ist alles aus, du wählst selbst
