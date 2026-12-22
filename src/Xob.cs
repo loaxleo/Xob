@@ -1116,8 +1116,10 @@ namespace XobApp
         public void Test(string file)
         {
             var o = new List<string>();
-            Action<string, bool> ok = delegate(string what, bool good) { o.Add((good ? "ok    " : "FEHLER ") + what + (good ? "" : "   [" + (keyNote ?? "") + "]")); };
+            Action<string, bool> ok = delegate(string what, bool good) { o.Add((good ? "ok    " : "FEHLER ") + what + (good ? "" : "   [rec " + (rec ?? "-") + ", " + (keyNote ?? "") + "]")); };
+            Settings.Set("sprache", "de");
             Show(); Activate();
+            for (int i = 0; i < 150; i++) { Application.DoEvents(); Thread.Sleep(10); }   // until the window has settled
             ShowPage("home");
             ok("Palette ist zuerst aus", !Settings.On("palette"));
             TurnPalette(true);
