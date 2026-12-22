@@ -5,6 +5,7 @@
 - Xob-Symbol bei der Uhr: Öffnen, Fokus an/aus, Xifez wecken oder schlafen lassen, Beenden
 - Strg+1 Ipmok, Strg+2 Xifez, Strg+, Einstellungen
 - Darstellung und Kreuzfarbe nur noch an einer Stelle: unter Einstellungen
+- Alle Köpfe auf einer Linie: Xob, Seitentitel, Ipmok, Xifez, Minimieren und Schliessen stehen auf gleicher Höhe und gleicher Kante
 
 # Xob 1.0.1 | 22.12.2026 | Neues Logo und Korrekturen
 - Xob ist jetzt ein schlichter Würfel: schwarz mit weissem Y, ohne Kachel wie Ipmok und Xifez

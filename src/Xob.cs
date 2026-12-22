@@ -319,7 +319,11 @@ namespace XobApp
 
         public static float Scale = 1f;
         static int S(float v) { return (int)Math.Round(v * Scale); }
-        Font normal, bold, small, smallBold, title;
+        Font normal, bold, small, smallBold, title, pageTitle;
+
+        // one line for every head: "Xob" in the side bar, the page names, Ipmok and Xifez, minimise and close
+        const int HeadMid = 35;   // vertical middle of the head line
+        const int Left = 264;     // where every page starts: titles, lists, the names of Ipmok and Xifez
 
         const TextFormatFlags Base = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
         const TextFormatFlags Lft = Base | TextFormatFlags.Left | TextFormatFlags.EndEllipsis, Rgt = Base | TextFormatFlags.Right, Mid = Base | TextFormatFlags.HorizontalCenter;
@@ -366,6 +370,7 @@ namespace XobApp
             small = new Font("Segoe UI", 11 * Scale, GraphicsUnit.Pixel);
             smallBold = new Font("Segoe UI Semibold", 11 * Scale, GraphicsUnit.Pixel);
             title = new Font("Segoe UI Semibold", 15 * Scale, GraphicsUnit.Pixel);
+            pageTitle = new Font("Segoe UI Semibold", 13 * Xob.Zoom * Scale, GraphicsUnit.Pixel);   // same as the names "Ipmok" and "Xifez" in their heads
             Place();
 
             if (Settings.On("xifez")) BootXifez(still);
@@ -492,8 +497,8 @@ namespace XobApp
             f.ShowInTaskbar = false;
             f.Visible = false;
             Controls.Add(f);
-            int side = S(224), w = ClientSize.Width - side;
-            f.Location = new Point(side + (w - f.Width) / 2, Math.Max(0, (ClientSize.Height - f.Height) / 2));
+            // their name (20 in, middle 31 down, times the zoom) lands on the same line and edge as Xob's page titles
+            f.Location = new Point(S(Left) - S(20 * Xob.Zoom), S(HeadMid) - S(31 * Xob.Zoom));
         }
 
         public void OpenOn(string p)
@@ -647,10 +652,10 @@ namespace XobApp
 
             // window: minimise and close, top right
             Color quiet = p.Muted;
-            var mr = new Rectangle(w - S(70), S(18), S(26), S(26));
+            var mr = new Rectangle(w - S(70), S(HeadMid - 13), S(26), S(26));
             bool mh = Add("min", mr, delegate { WindowState = FormWindowState.Minimized; });
             using (var pen = new Pen(mh ? p.Text : quiet, 1.5f * Scale)) g.DrawLine(pen, mr.X + S(8), mr.Y + S(13), mr.Right - S(8), mr.Y + S(13));
-            var cr = new Rectangle(w - S(42), S(18), S(26), S(26));
+            var cr = new Rectangle(w - S(42), S(HeadMid - 13), S(26), S(26));
             bool ch = Add("close", cr, delegate { Close(); });
             using (var pen = new Pen(ch ? p.Text : quiet, 1.5f * Scale))
             {
@@ -696,7 +701,7 @@ namespace XobApp
                 Color ic = k == "etsik" ? Art.Ipmok : k == "xifez" ? XifezApp.Theme.CrossColor : (a || hv ? p.Text : p.Muted);
                 Art.Icon(g, k, new RectangleF(r.X + S(14), r.Y + S(10), S(20), S(20)), ic);
                 Draw(g, name, a ? bold : normal, new Rectangle(r.X + S(46), r.Y, r.Width - S(90), r.Height), a || hv ? p.Text : p.Muted, Lft);
-                if (web) Art.Icon(g, "out", new RectangleF(r.Right - S(26), r.Y + S(15), S(10), S(10)), p.Muted);
+                if (web) Art.Icon(g, "out", new RectangleF(r.Right - S(24), r.Y + S(15), S(10), S(10)), p.Muted);   // right edge with the values above
                 else Draw(g, val, small, new Rectangle(r.Right - S(70), r.Y, S(56), r.Height), p.Muted, Rgt);
                 y += S(44);
             };
@@ -731,7 +736,7 @@ namespace XobApp
 
         void PageTitle(Graphics g, Pal p, string t)
         {
-            Draw(g, t.ToUpperInvariant(), smallBold, new Rectangle(S(264), S(20), S(300), S(30)), p.Muted, Lft);
+            Draw(g, t, pageTitle, new Rectangle(S(Left), S(HeadMid - 20), S(400), S(40)), p.Text, Lft);
         }
 
         void SettingsPage(Graphics g, Pal p, int w, int h)
@@ -833,20 +838,20 @@ namespace XobApp
                 string ff = f;
                 string label = f == "Alle" ? Tx.T("Alle", "All") : f;
                 int lw = Width0(g, label, f == filter ? bold : normal);
-                var r = new Rectangle(x - S(4), S(58), lw + S(8), S(30));
+                var r = new Rectangle(x - S(4), S(72), lw + S(8), S(30));
                 bool hv = Add("f-" + f, r, delegate { filter = ff; scroll = 0; Invalidate(); });
-                Draw(g, label, f == filter ? bold : normal, new Rectangle(x, S(58), lw + S(4), S(24)), f == filter || hv ? p.Text : p.Muted, Lft);
-                if (f == filter) using (var b = new SolidBrush(p.Accent)) g.FillEllipse(b, x + lw / 2f - 2.5f * Scale, S(84), 5 * Scale, 5 * Scale);
+                Draw(g, label, f == filter ? bold : normal, new Rectangle(x, S(72), lw + S(4), S(24)), f == filter || hv ? p.Text : p.Muted, Lft);
+                if (f == filter) using (var b = new SolidBrush(p.Accent)) g.FillEllipse(b, x + lw / 2f - 2.5f * Scale, S(98), 5 * Scale, 5 * Scale);
                 x += lw + S(26);
             }
             string ut = updateText ?? (updateVersion != null ? updateVersion + Tx.T(" installieren", " install") : Tx.T("Nach Updates suchen", "Check for updates"));
             int uw = Width0(g, ut, bold);
-            var ur = new Rectangle(w - S(40) - uw, S(58), uw, S(24));
+            var ur = new Rectangle(w - S(40) - uw, S(72), uw, S(24));
             bool uh = updateText == null && Add("check", ur, delegate { if (updateVersion != null) InstallUpdate(); else CheckInBackground(true); });
             Draw(g, ut, bold, ur, uh ? p.Text : updateText != null ? p.Muted : p.Accent, Rgt);
 
             // the list, scrolls with the mouse wheel
-            var area = new Rectangle(S(248), S(104), w - S(248) - S(24), h - S(104));
+            var area = new Rectangle(S(Left - 16), S(118), w - S(Left - 16) - S(24), h - S(118));
             GraphicsState keep = g.Save();
             g.SetClip(area);
             int y = area.Y - scroll;
@@ -880,7 +885,7 @@ namespace XobApp
 
         void Start(Graphics g, Pal p, int w, int h)
         {
-            Head(g, p, S(32), S(20));
+            Head(g, p, S(22), S(HeadMid - 15));   // same place as in the side bar
             Draw(g, Tx.T("Was soll Xob für dich tun?", "What should Xob do for you?"), title, new Rectangle(0, S(96), w, S(26)), p.Text, Mid);
             Draw(g, Tx.T("Alles ist aus. Später unter Einstellungen änderbar.", "Everything is off. You can change it later in Settings."), small, new Rectangle(0, S(122), w, S(20)), p.Muted, Mid);
             int tw = S(184), th = S(236), gap = S(20), x = (w - 4 * tw - 3 * gap) / 2, y = S(178);
