@@ -1,0 +1,216 @@
+# Xifez - deine Seiten. Eine Adresse pro Zeile, Unterseiten zaehlen mit.
+# *wort* passt ueberall in der Adresse, wort* am Anfang (uni-* passt zu www.uni-graz.at).
+# Speichern genuegt, die App liest die Liste von selbst neu ein.
+
+[WLAN]
+eduroam
+
+[Erlaubt]
+# Hochschulen
+edu
+ac.at
+ac.uk
+*moodle*
+*olat*
+*ilias*
+*studip*
+uni-*
+tu-*
+th-*
+fh-*
+hs-*
+ph-*
+instructure.com
+blackboard.com
+edu-id.ch
+switch.ch
+eduroam.org
+ethz.ch
+epfl.ch
+uzh.ch
+unibe.ch
+unibas.ch
+unisg.ch
+unilu.ch
+unifr.ch
+unine.ch
+unil.ch
+unige.ch
+usi.ch
+zhaw.ch
+zhdk.ch
+fhnw.ch
+hslu.ch
+ost.ch
+bfh.ch
+fhgr.ch
+hes-so.ch
+supsi.ch
+phsg.ch
+phzh.ch
+phbern.ch
+phlu.ch
+phtg.ch
+phgr.ch
+fhv.at
+fu-berlin.de
+hu-berlin.de
+rwth-aachen.de
+lmu.de
+tum.de
+# Forschen und Lernen
+doi.org
+jstor.org
+springer.com
+sciencedirect.com
+wiley.com
+tandfonline.com
+researchgate.net
+arxiv.org
+nih.gov
+zotero.org
+overleaf.com
+notion.so
+notion.com
+quizlet.com
+studyflix.de
+github.com
+stackoverflow.com
+perplexity.ai
+zoom.us
+webex.com
+bahn.de
+# Lernplattformen
+*schule*
+*schulportal*
+*gymnasium*
+*iserv*
+*mebis*
+bycs.de
+eduvidual.at
+lms.at
+webuntis.com
+itslearning.com
+schabi.ch
+educa.ch
+antolin.westermann.de
+anton.app
+sofatutor.com
+simpleclub.com
+studysmarter.de
+khanacademy.org
+geogebra.org
+desmos.com
+wolframalpha.com
+# Schule
+lehrplan.ch
+zebis.ch
+lmvz.ch
+lehrmittelverlag.ch
+swisscovery.org
+slsp.ch
+learningapps.org
+csunplugged.org
+scratch.mit.edu
+# Microsoft 365
+office.com
+office.net
+microsoft.com
+microsoft365.com
+microsoftonline.com
+cloud.microsoft
+sharepoint.com
+onedrive.com
+onenote.com
+live.com
+# Suchen, Nachschlagen, Werkzeuge
+google.com
+google.ch
+google.at
+google.de
+duckduckgo.com
+search.brave.com
+bing.com
+ecosia.org
+startpage.com
+wikipedia.org
+duden.de
+deepl.com
+leo.org
+claude.ai
+chatgpt.com
+canva.com
+padlet.com
+miro.com
+mentimeter.com
+kahoot.com
+kahoot.it
+# Zug
+sbb.ch
+oebb.at
+
+[Social Media]
+instagram.com
+tiktok.com
+youtube.com
+youtu.be
+facebook.com
+x.com
+twitter.com
+threads.com
+threads.net
+reddit.com
+snapchat.com
+pinterest.com
+pinterest.at
+pinterest.ch
+pinterest.de
+tumblr.com
+9gag.com
+twitch.tv
+discord.com
+netflix.com
+disneyplus.com
+primevideo.com
+joyn.at
+joyn.de
+# Spiele
+roblox.com
+steampowered.com
+steamcommunity.com
+epicgames.com
+poki.com
+poki.de
+crazygames.com
+crazygames.de
+spielaffe.de
+1001spiele.de
+jetztspielen.de
+friv.com
+
+[Apps]
+# Name der App = Seite, zu der sie gehoert. Geschlossen wird nur, was bei Social Media steht.
+instagram = instagram.com
+tiktok = tiktok.com
+youtube = youtube.com
+facebook = facebook.com
+x = x.com
+twitter = twitter.com
+threads = threads.com
+reddit = reddit.com
+snapchat = snapchat.com
+pinterest = pinterest.com
+tumblr = tumblr.com
+9gag = 9gag.com
+twitch = twitch.tv
+discord = discord.com
+netflix = netflix.com
+disney+ = disneyplus.com
+prime video = primevideo.com
+amazon prime video = primevideo.com
+joyn = joyn.at
+roblox = roblox.com
+robloxplayerbeta = roblox.com
+steam = steampowered.com
+steamwebhelper = steampowered.com
+epicgameslauncher = epicgames.com

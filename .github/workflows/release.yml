@@ -1,0 +1,197 @@
+# Builds Xob.zip, tests it on Windows (also the move from Etsik 7.5.0 and Xifez 1.9.0) and -
+# only if everything passes - creates the GitHub release vX.Y.Z when the version in src/Version.cs is new.
+name: Release
+
+on:
+  push:
+    branches: [main, test]
+    paths: ['src/**', 'Install.cmd', 'README.md', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the ZIP (fixed name, one folder inside)
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'stage\Xob'
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item Install.cmd, README.md, LICENSE -Destination $stage
+          Copy-Item src -Destination $stage -Recurse
+          Compress-Archive -Path $stage -DestinationPath Xob.zip -Force
+
+      - name: Install Etsik 7.5.0 and Xifez 1.9.0 first (to test the move into Xob)
+        shell: powershell
+        env:
+          LOALEO_CI: '1'
+          LOALEO_NO_START: '1'
+        run: |
+          foreach ($a in @(@{ Repo = 'Etsik'; Tag = 'v7.5.0'; Zip = 'Etsik.zip' }, @{ Repo = 'Xifez'; Tag = 'v1.9.0'; Zip = 'Xifez.zip' })) {
+            $old = Join-Path $env:RUNNER_TEMP ('old-' + $a.Repo)
+            New-Item -ItemType Directory $old -Force | Out-Null
+            Invoke-WebRequest "https://github.com/loaxleo/$($a.Repo)/releases/download/$($a.Tag)/$($a.Zip)" -OutFile (Join-Path $old 'old.zip') -UseBasicParsing
+            Expand-Archive (Join-Path $old 'old.zip') -DestinationPath $old
+            $setup = Get-ChildItem $old -Recurse -Filter Setup.ps1 | Select-Object -First 1
+            $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$($setup.FullName)`"" -Wait -PassThru
+          }
+          Start-Sleep 5
+          Get-Process Xifez -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Etsik\etsik.exe'))) { throw 'Etsik not installed' }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Xifez\Xifez.exe'))) { throw 'Xifez not installed' }
+          # collected data that must survive the move
+          New-Item -ItemType Directory (Join-Path $env:LOCALAPPDATA 'Etsik'), (Join-Path $env:LOCALAPPDATA 'Xifez') -Force | Out-Null
+          "2025-01-01`t50000`t52000`t100" | Set-Content (Join-Path $env:LOCALAPPDATA 'Etsik\battery-history.txt')
+          Add-Content (Join-Path $env:LOCALAPPDATA 'Xifez\einstellungen.ini') 'kreuz=blau'
+
+      - name: Install like a user (ZIP in Downloads, extracted there)
+        shell: powershell
+        env:
+          LOALEO_CI: '1'
+          LOALEO_NO_START: '1'
+        run: |
+          $dl = Join-Path $env:USERPROFILE 'Downloads'
+          New-Item -ItemType Directory -Path $dl -Force | Out-Null
+          Copy-Item Xob.zip (Join-Path $dl 'Xob (1).zip')
+          'not ours' | Set-Content (Join-Path $dl 'fremd.txt')
+          Expand-Archive (Join-Path $dl 'Xob (1).zip') -DestinationPath (Join-Path $dl 'Xob (1)')
+          $setup = Get-ChildItem (Join-Path $dl 'Xob (1)') -Recurse -Filter Setup.ps1 | Where-Object { $_.Directory.Name -eq 'src' } | Select-Object -First 1
+          $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$($setup.FullName)`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup exit code $($p.ExitCode)" }
+
+      - name: Check the installation and the move
+        shell: powershell
+        run: |
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Xob'
+          $exe = Join-Path $app 'xob.exe'
+          if (-not (Test-Path $exe)) { throw 'xob.exe not built' }
+          if (-not (Test-Path (Join-Path $app 'etsik\etsik.exe'))) { throw 'etsik.exe not built' }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Xob.lnk'
+          if (-not (Test-Path $lnk)) { throw 'no start menu shortcut' }
+          if ((New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath -ne $exe) { throw 'shortcut points elsewhere' }
+          if (-not (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Xob')) { throw 'not listed under Apps' }
+          # the download is cleaned up, everything else stays
+          $dl = Join-Path $env:USERPROFILE 'Downloads'
+          for ($i = 0; $i -lt 30 -and ((Test-Path (Join-Path $dl 'Xob (1)')) -or (Test-Path (Join-Path $dl 'Xob (1).zip'))); $i++) { Start-Sleep 1 }
+          if (Test-Path (Join-Path $dl 'Xob (1)')) { throw 'extracted folder still there' }
+          if (Test-Path (Join-Path $dl 'Xob (1).zip')) { throw 'ZIP still there' }
+          if (-not (Test-Path (Join-Path $dl 'fremd.txt'))) { throw 'deleted a file that is not ours' }
+          # Etsik and Xifez moved in: data kept, both on, old programs, entries and shortcuts gone
+          if (-not (Select-String -Path (Join-Path $env:LOCALAPPDATA 'Etsik\battery-history.txt') -Pattern '2025-01-01' -Quiet)) { throw 'battery history lost' }
+          if (-not (Select-String -Path (Join-Path $env:LOCALAPPDATA 'Xifez\einstellungen.ini') -Pattern 'kreuz=blau' -Quiet)) { throw 'Xifez settings lost' }
+          $ini = Join-Path $env:LOCALAPPDATA 'Xob\einstellungen.ini'
+          Get-Content $ini
+          foreach ($want in 'etsik=1', 'xifez=1', 'start=fertig') { if (-not (Select-String -Path $ini -Pattern "^$want" -Quiet)) { throw "not set: $want" } }
+          foreach ($gone in 'Programs\Etsik', 'Programs\Xifez') { if (Test-Path (Join-Path $env:LOCALAPPDATA $gone)) { throw "old program still there: $gone" } }
+          foreach ($k in 'Etsik', 'loaleoXifez') { if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$k") { throw "old entry under Apps: $k" } }
+          foreach ($l in 'Etsik.lnk', 'Xifez.lnk') { if (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) $l)) { throw "old shortcut: $l" } }
+          if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xifez' -ErrorAction SilentlyContinue) { throw 'old Xifez autostart still there' }
+          if (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xob' -ErrorAction SilentlyContinue)) { throw 'Xob does not start with Windows (Xifez did)' }
+          # Etsik's tasks point to the new etsik.exe
+          $t = Get-ScheduledTask -TaskName 'Etsik - Update check' -ErrorAction SilentlyContinue
+          if ($t -and $t.Actions[0].Execute -notlike "$app\etsik\etsik.exe") { throw "task points elsewhere: $($t.Actions[0].Execute)" }
+          # Xob starts and stays open
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { Get-Content (Join-Path $env:LOCALAPPDATA 'Xob\protokoll.txt') -ErrorAction SilentlyContinue; throw "Xob exited ($($p.ExitCode))" }
+          # a second start does not open a second Xob
+          $q = Start-Process $exe -PassThru; Start-Sleep 3
+          if (-not $q.HasExited) { throw 'second Xob still running' }
+          Stop-Process -Id $p.Id -Force
+          foreach ($log in 'Xob\protokoll.txt', 'Xifez\protokoll.txt') { $f = Join-Path $env:LOCALAPPDATA $log; if (Test-Path $f) { Write-Host "--- $log"; Get-Content $f } }
+          # etsik.exe without a task opens Xob, its PC check still runs without a window
+          $e = Start-Process (Join-Path $app 'etsik\etsik.exe') -PassThru; Start-Sleep 5
+          if (-not (Get-Process xob -ErrorAction SilentlyContinue)) { throw 'etsik.exe did not open Xob' }
+          Get-Process xob -ErrorAction SilentlyContinue | Stop-Process -Force
+          $prog = Join-Path $env:RUNNER_TEMP 'check.txt'
+          $c = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$app\etsik\Check.ps1`" -Progress `"$prog`"" -Wait -PassThru
+          if (-not (Select-String -Path $prog -Pattern '^DONE' -Quiet)) { Get-Content $prog; throw 'PC check did not finish' }
+
+      - name: A fresh install turns nothing on
+        shell: powershell
+        env:
+          LOALEO_CI: '1'
+          LOALEO_NO_START: '1'
+        run: |
+          $ini = Join-Path $env:LOCALAPPDATA 'Xob\einstellungen.ini'
+          Copy-Item $ini "$ini.bak"
+          Remove-Item $ini
+          Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Xob' -Recurse
+          Expand-Archive Xob.zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'fresh') -Force
+          $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$env:RUNNER_TEMP\fresh\Xob\src\Setup.ps1`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup exit code $($p.ExitCode)" }
+          Get-Content $ini
+          if (Select-String -Path $ini -Pattern '=1$' -Quiet) { throw 'something is on after a fresh install' }
+          Move-Item "$ini.bak" $ini -Force
+
+      - name: Pictures of every page
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Xob\xob.exe'
+          Get-Process xob -ErrorAction SilentlyContinue | Stop-Process -Force
+          $p = Start-Process $exe -ArgumentList '--bilder', "`"$env:GITHUB_WORKSPACE\seiten`"" -Wait -PassThru
+          Get-ChildItem "$env:GITHUB_WORKSPACE\seiten" | Select-Object -ExpandProperty Name
+          $f = Join-Path $env:LOCALAPPDATA 'Xob\protokoll.txt'; if (Test-Path $f) { Get-Content $f }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seiten
+          path: seiten
+          if-no-files-found: ignore
+
+      - name: Uninstall
+        shell: powershell
+        env:
+          LOALEO_CI: '1'
+        run: |
+          Get-Process xob, etsik -ErrorAction SilentlyContinue | Stop-Process -Force
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Xob'
+          Copy-Item (Join-Path $app 'Setup.ps1') $env:RUNNER_TEMP
+          $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$env:RUNNER_TEMP\Setup.ps1`" -Uninstall" -Wait -PassThru
+          if (Test-Path $app) { throw 'program folder still there' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Xob') { throw 'still listed under Apps' }
+          if (Get-ScheduledTask -TaskName 'Etsik*' -ErrorAction SilentlyContinue) { throw 'tasks left behind' }
+          if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xob' -ErrorAction SilentlyContinue) { throw 'autostart left behind' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'loaleo\zeiten.ini')) { throw 'shared times left behind' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip
+          path: Xob.zip
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: zip
+
+      - name: Read version
+        id: v
+        run: |
+          v=$(grep -oP 'public const string Version = "\K[0-9.]+' src/Version.cs)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Create release if it does not exist yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "Release v$V already exists."
+            exit 0
+          fi
+          git log -1 --format=%B | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > notes.txt
+          gh release create "v$V" Xob.zip --title "v$V" --notes-file notes.txt --target "$GITHUB_SHA"
