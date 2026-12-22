@@ -1654,7 +1654,7 @@ namespace XifezApp
         static Size Measure(Graphics g, string text, Font f, Size s, TextFormatFlags fl) { return TextRenderer.MeasureText(g, T(text), f, s, fl); }
 
         // Sprache gewechselt: Menue und Hinweise in den Feldern neu
-        void Relabel()
+        public void Relabel()
         {
             foreach (ToolStripItem i in tray.ContextMenuStrip.Items) if (i.Tag is string) i.Text = T((string)i.Tag);
             foreach (HintBox t in new[] { typer, from, till }) if (t.Tag is string) { t.Hint = T((string)t.Tag); t.Invalidate(); }

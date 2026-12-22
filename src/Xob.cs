@@ -896,7 +896,7 @@ namespace XobApp
                 XifezApp.Tx.En = en;
                 XifezApp.Settings.Set("sprache", en ? "en" : "de");
                 if (etsik != null) etsik.ThemeChanged();
-                if (xifez != null) xifez.Invalidate();
+                if (xifez != null) xifez.Relabel();
             }
             catch (Exception ex) { Xob.Log("sprache", ex); }
             Invalidate();
@@ -1042,7 +1042,7 @@ namespace XobApp
             try { BootIpmok(); } catch (Exception ex) { Xob.Log("bilder etsik", ex); }
             try { XifezApp.Theme.Load(); xifez = new XifezApp.MainForm(false); Embed(xifez); } catch (Exception ex) { Xob.Log("bilder xifez", ex); }
             Settings.All = true;
-            try { Loaleo.L.Load("de"); XifezApp.Tx.En = false; } catch (Exception ex) { Xob.Log("bilder sprache", ex); }
+            try { Loaleo.L.Load("de"); XifezApp.Tx.En = false; if (xifez != null) xifez.Relabel(); } catch (Exception ex) { Xob.Log("bilder sprache", ex); }
             foreach (string look in new[] { "graphit", "weiss", "himmel", "rose" })
             {
                 Loaleo.Theme.Use(look);
