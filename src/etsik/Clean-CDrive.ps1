@@ -1,5 +1,5 @@
 ﻿<#
-    Etsik - Clean up C:
+    Ipmok - Clean up C:
     Temp files, update/delivery-optimization caches, shader caches, browser caches,
     WinSxS (DISM), optionally Windows.old, hibernation and restore points.
 
@@ -41,7 +41,7 @@ $IntervalDays = 28
 $SecureDir    = Join-Path $env:ProgramData 'Etsik'      # admin-only folder
 $StateFile    = Join-Path $SecureDir 'last-cleanup.txt'
 $LogDir       = Join-Path $SecureDir 'logs'
-$Title        = "Etsik - $(T 'cl.title')"
+$Title        = "Ipmok - $(T 'cl.title')"
 $PsExe        = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
 $ProgressPath = Join-Path $SecureDir 'progress\cleanup.txt'
 $AppExe       = Join-Path $env:LOCALAPPDATA 'Programs\Xob\etsik\etsik.exe'
@@ -298,7 +298,7 @@ function Stop-Cleanup {
 
 if (-not $Auto) { Clear-Host }
 Write-Host ""
-Write-Host "  Etsik - $((T 'cl.title').ToUpper())" -ForegroundColor White
+Write-Host "  Ipmok - $((T 'cl.title').ToUpper())" -ForegroundColor White
 Write-Host "  ------------------------------------------------------------" -ForegroundColor DarkGray
 Write-Host ""
 
@@ -518,7 +518,7 @@ if (Ask-YesNo "  $(T 'cl.restore.ask')" -Key RestoreDelete) {
     $srKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
     try {
         Set-ItemProperty -Path $srKey -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord -ErrorAction Stop
-        Checkpoint-Computer -Description "Etsik" -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
+        Checkpoint-Computer -Description "Ipmok" -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
         Write-Host "  -> $(T 'cl.restore.created')" -ForegroundColor Green
     } catch {
         Write-Warning (T 'cl.restore.failed' $SysDrive)

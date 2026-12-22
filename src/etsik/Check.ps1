@@ -1,5 +1,5 @@
 ﻿<#
-    Etsik - PC check & updates
+    Ipmok - PC check & updates
     -Progress <file>  no window: results go to the app (see Lang.ps1)
 #>
 param([string]$Progress = '')
@@ -10,7 +10,7 @@ $TotalSteps = 9
 function Step([int]$N, [string]$Text) { if ($Quiet) { Send-Progress 'STEP' $N $TotalSteps $Text } }
 
 $UpdateTask = 'Etsik - App updates'
-$Host.UI.RawUI.WindowTitle = "Etsik - $(T 'chk.title')"
+$Host.UI.RawUI.WindowTitle = "Ipmok - $(T 'chk.title')"
 $script:Issues = 0
 
 function Write-Status {
@@ -35,7 +35,7 @@ function Read-YesNo([string]$Question) {
 
 Clear-Host
 Write-Host ''
-Write-Host "  Etsik - $((T 'chk.title').ToUpper())" -ForegroundColor White
+Write-Host "  Ipmok - $((T 'chk.title').ToUpper())" -ForegroundColor White
 Write-Host '  ------------------------------------------------------------' -ForegroundColor DarkGray
 Write-Host ''
 

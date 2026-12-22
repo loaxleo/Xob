@@ -1,6 +1,6 @@
-﻿# Etsik - texts for the PowerShell parts
+﻿# Ipmok - texts for the PowerShell parts
 # Reads lang\de.txt / lang\en.txt next to this file. German is the default;
-# the choice is stored as "lang=de|en" in %LOCALAPPDATA%\Etsik\settings.ini.
+# the choice is stored as "lang=de|en" in %LOCALAPPDATA%\Ipmok\settings.ini.
 
 $script:LangSettingsFile = Join-Path $env:LOCALAPPDATA 'Etsik\settings.ini'
 $script:LangCode  = 'de'

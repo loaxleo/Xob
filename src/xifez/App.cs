@@ -682,7 +682,7 @@ namespace XifezApp
             Refresh();
         }
 
-        // Etsik-Fokus an oder aus (Schalter in Etsik): wach bis zum Ausschalten, danach wieder nach Plan
+        // Ipmok-Fokus an oder aus (Schalter in Ipmok): wach bis zum Ausschalten, danach wieder nach Plan
         public static void External(bool on)
         {
             lock (stateLock)
@@ -694,16 +694,16 @@ namespace XifezApp
             Refresh();
         }
 
-        // Schalter "Etsik-Fokus mitschalten": wach = Etsik stumm, sonst nicht
-        static bool? sentEtsik;
-        static void TellEtsik()
+        // Schalter "Ipmok-Fokus mitschalten": wach = Ipmok stumm, sonst nicht
+        static bool? sentIpmok;
+        static void TellIpmok()
         {
             bool want = Awake && Flag("etsik");
-            if (sentEtsik == null && !want) { sentEtsik = false; return; }   // nichts ausschalten, was wir nicht eingeschaltet haben
-            if (sentEtsik == want) return;
-            sentEtsik = want;
-            if (!File.Exists(Zeiten.EtsikExe)) return;
-            try { Process.Start(new ProcessStartInfo(Zeiten.EtsikExe, "--fokus " + (want ? "on" : "off")) { UseShellExecute = false, CreateNoWindow = true }); }
+            if (sentIpmok == null && !want) { sentIpmok = false; return; }   // nichts ausschalten, was wir nicht eingeschaltet haben
+            if (sentIpmok == want) return;
+            sentIpmok = want;
+            if (!File.Exists(Zeiten.IpmokExe)) return;
+            try { Process.Start(new ProcessStartInfo(Zeiten.IpmokExe, "--fokus " + (want ? "on" : "off")) { UseShellExecute = false, CreateNoWindow = true }); }
             catch (Exception ex) { App.Log("etsik", ex); }
         }
 
@@ -757,7 +757,7 @@ namespace XifezApp
                 Awake = on;
             }
             if (say != null && Say != null) Say(say);
-            TellEtsik();
+            TellIpmok();
         }
 
         static Sites sites = new Sites();
@@ -770,7 +770,7 @@ namespace XifezApp
 
         // Plan pro Tag, Montag = 0
         public static Day Standard(int i) { return Day.Parse(i < 5 ? "1;480-720;780-1020" : ""); }
-        // Woche und Kalender liegen in der gemeinsamen Datei mit Etsik (Zeiten.cs)
+        // Woche und Kalender liegen in der gemeinsamen Datei mit Ipmok (Zeiten.cs)
         public static Day Plan(int i) { return Make(Zeiten.Week(i)) ?? Standard(i); }
         public static void SavePlan(int i, Day d) { Zeiten.SetWeek(i, d.S); }
         // ein bestimmter Tag: aus dem Kalender, sonst aus der Woche
@@ -1345,13 +1345,13 @@ namespace XifezApp
         static int cross, calm;
         public static Palette P { get { return Guard.Awake ? Awake[cross] : Calm[calm]; } }
         public static Color CrossColor { get { return Cross[cross]; } }
-        // Farbpunkt oben: sanfter Ton der Farbe, wie in Etsik
+        // Farbpunkt oben: sanfter Ton der Farbe, wie in Ipmok
         public static Color CrossSoft { get { return Awake[cross].Off; } }
 
         public static void NextColor() { cross = (cross + 1) % Cross.Length; Settings.Set("kreuz", Awake[cross].Key); Share("farbe:" + Awake[cross].Key); }
         public static void ToggleCalm() { calm = 1 - calm; Settings.Set("ruhe", Calm[calm].Key); Share("ruhe:" + Calm[calm].Key); }
 
-        // gleicher Look in Etsik (Zeiten.cs): Farbe und Weiss/Graphit
+        // gleicher Look in Ipmok (Zeiten.cs): Farbe und Weiss/Graphit
         static void Share(string look)
         {
             long t;
@@ -1359,7 +1359,7 @@ namespace XifezApp
             Settings.Set("lookstand", t.ToString());
         }
 
-        // Look aus Etsik uebernehmen, wenn er neuer ist; true = geaendert
+        // Look aus Ipmok uebernehmen, wenn er neuer ist; true = geaendert
         public static bool TakeShared()
         {
             long mine, t;
@@ -1500,7 +1500,7 @@ namespace XifezApp
             { "Zeiten", "Times" }, { "Mehr", "More" }, { "Kalender", "Calendar" }, { "Wo", "Where" }, { "Wie streng", "How strict" },
             { "Animationen", "Animations" }, { "Seiten", "Sites" }, { "Ausgenommen", "Exempt" }, { "Offene Fenster", "Open windows" },
             { "Sprache", "Language" }, { "Zeit eintippen", "Type in times" }, { "Lern-WLAN", "Study Wi-Fi" }, { "verbunden", "connected" },
-            { "Etsik-Fokus mitschalten", "Switch Etsik focus too" }, { "Auch von loaleo: Etsik, für einen ruhigen Laptop ›", "Also by loaleo: Etsik, for a calm laptop ›" },
+            { "Ipmok-Fokus mitschalten", "Switch Ipmok focus too" }, { "Auch von loaleo: Ipmok, für einen ruhigen Laptop ›", "Also by loaleo: Ipmok, for a calm laptop ›" },
             { "Überall wachen", "Awake everywhere" }, { "Kein Netzwerk", "No network" }, { "Am Beamer schlafen", "Sleep on a projector" },
             { "Mit Windows starten", "Start with Windows" }, { "Social Media", "Social media" }, { "Andere Seiten", "Other sites" },
             { "10 Sekunden vorher warnen", "Warn 10 seconds before" }, { "Grösse", "Size" }, { "Reihenfolge", "Order" },
@@ -1511,13 +1511,13 @@ namespace XifezApp
             { "Von, z. B. 08:15", "From, e.g. 08:15" }, { "Bis, z. B. 12:00", "Until, e.g. 12:00" }, { "Uhrzeit wie 08:15", "Time like 08:15" },
             { "Bis muss nach Von sein", "Until must be after from" }, { "Mindestens einen Tag wählen", "Pick at least one day" },
             { "Di", "Tu" }, { "Mi", "We" }, { "Do", "Th" }, { "So", "Su" },
-            { "Abo-Link des Kalenders kopieren, dann hier einfügen. Ohne Konto, gilt auch für Etsik.", "Copy the calendar's subscription link, then paste it here. No account, also used by Etsik." },
+            { "Abo-Link des Kalenders kopieren, dann hier einfügen. Ohne Konto, gilt auch für Ipmok.", "Copy the calendar's subscription link, then paste it here. No account, also used by Ipmok." },
             { "Google: Einstellungen › Kalender › Privatadresse im iCal-Format", "Google: Settings › your calendar › Secret address in iCal format" },
             { "Apple: iCloud-Kalender teilen › Öffentlicher Kalender › Link kopieren", "Apple: share iCloud calendar › Public Calendar › copy link" },
             { "Outlook: Einstellungen › Kalender › Freigegebene Kalender › Kalender veröffentlichen › ICS", "Outlook: Settings › Calendar › Shared calendars › Publish a calendar › ICS" },
             { "Am besten ein eigener Kalender nur für Stundenplan oder Arbeit.", "Best: a separate calendar just for your timetable or work." },
             { "oder Tabelle laden (Excel, CSV)", "or load a table (Excel, CSV)" }, { "Link einfügen", "Paste link" }, { "Aktualisieren", "Refresh" }, { "Trennen", "Disconnect" },
-            { "Neue Termine kommen von selbst, etwa jede Stunde. Etsik nutzt dieselben Zeiten.", "New events come by themselves, about every hour. Etsik uses the same times." },
+            { "Neue Termine kommen von selbst, etwa jede Stunde. Ipmok nutzt dieselben Zeiten.", "New events come by themselves, about every hour. Ipmok uses the same times." },
             { "noch nie abgerufen", "never fetched yet" }, { "Zuerst den Link kopieren", "Copy the link first" }, { "Link nicht gefunden", "Link not found" },
             { "Kein Zugriff, geheimen Link nehmen", "No access, use the secret link" }, { "Keine Verbindung", "No connection" }, { "Kein Kalender-Link", "Not a calendar link" },
             { "Kalender nicht lesbar", "Calendar not readable" }, { "Link geht nicht auf", "Link does not open" }, { "Verbinde …", "Connecting …" },
@@ -1962,7 +1962,7 @@ namespace XifezApp
                 int lw = Measure(g, brand, Theme.Bold, Size.Empty, Base).Width;
                 Draw(g, brand, Theme.Bold, new Rectangle(m, top, lw + S(4), head), p.Text, Lft);
                 float q = 6.5f * Theme.Scale, my = top + S(15);
-                // wie in Etsik: links der Halbkreis (Weiss/Graphit), rechts der Farbpunkt in sanftem Ton; beide immer da
+                // wie in Ipmok: links der Halbkreis (Weiss/Graphit), rechts der Farbpunkt in sanftem Ton; beide immer da
                 var r = new Rectangle(m + lw + S(4), top + S(2), S(26), S(26));
                 float mx = r.X + r.Width / 2f;
                 Color c = Add("farbe", r, delegate { Theme.ToggleCalm(); Invalidate(); }) ? p.Text : quiet;
@@ -2333,7 +2333,7 @@ namespace XifezApp
         }
 
         // --- Kalender ----------------------------------------------------------------
-        // Gilt auch fuer Etsik: beide lesen dieselbe Datei. Kein Konto, nur der Abo-Link des Kalenders.
+        // Gilt auch fuer Ipmok: beide lesen dieselbe Datei. Kein Konto, nur der Abo-Link des Kalenders.
         static bool Linked { get { return Zeiten.Calendar != null; } }
         bool linking;
 
@@ -2349,7 +2349,7 @@ namespace XifezApp
                 DateTime? f = Zeiten.Fetched;
                 string when = f == null ? "noch nie abgerufen" : "abgerufen " + (f.Value.Date == DateTime.Today ? "heute " : f.Value.ToString("dd.MM. ")) + f.Value.ToString("HH:mm");
                 Draw(g, when, Theme.Small, new Rectangle(m, S(98), w - 2 * m, S(24)), p.Muted, Lft);
-                Draw(g, "Neue Termine kommen von selbst, etwa jede Stunde. Etsik nutzt dieselben Zeiten.",
+                Draw(g, "Neue Termine kommen von selbst, etwa jede Stunde. Ipmok nutzt dieselben Zeiten.",
                     Theme.Small, new Rectangle(m, S(134), w - 2 * m, S(60)), p.Muted, wrap);
                 Link(g, "Aktualisieren", new Rectangle(m, bottom, w / 2 - m, S(40)), delegate { Link(Zeiten.Calendar); }, false);
                 Link(g, "Trennen", new Rectangle(w / 2, bottom, w / 2 - m, S(40)), delegate { Zeiten.Disconnect(); Invalidate(); }, false);
@@ -2358,7 +2358,7 @@ namespace XifezApp
             // Texte untereinander, jede Hoehe gemessen, damit nichts uebereinander liegt oder abgeschnitten wird
             string[] lines =
             {
-                "Abo-Link des Kalenders kopieren, dann hier einfügen. Ohne Konto, gilt auch für Etsik.",
+                "Abo-Link des Kalenders kopieren, dann hier einfügen. Ohne Konto, gilt auch für Ipmok.",
                 "Google: Einstellungen › Kalender › Privatadresse im iCal-Format",
                 "Apple: iCloud-Kalender teilen › Öffentlicher Kalender › Link kopieren",
                 "Outlook: Einstellungen › Kalender › Freigegebene Kalender › Kalender veröffentlichen › ICS",
@@ -2444,14 +2444,14 @@ namespace XifezApp
             Open(g, "Seiten", m, w, y + 3 * gap, "");
             Open(g, "Browser", m, w, y + 4 * gap, Bridge.Connected ? "verbunden" : "");
             Pick(g, "Sprache", m, w, y + 5 * gap, Tx.En ? "English" : "Deutsch", delegate { Tx.En = !Tx.En; Settings.Set("sprache", Tx.En ? "en" : "de"); Relabel(); });
-            if (File.Exists(Zeiten.EtsikExe))
-                Toggle(g, "Etsik-Fokus mitschalten", m, w, y + 6 * gap, Guard.Flag("etsik"), delegate { Guard.Flip("etsik"); Guard.Refresh(); });
+            if (File.Exists(Zeiten.IpmokExe))
+                Toggle(g, "Ipmok-Fokus mitschalten", m, w, y + 6 * gap, Guard.Flag("etsik"), delegate { Guard.Flip("etsik"); Guard.Refresh(); });
             else if (Settings.Int("geoeffnet", 0) <= 5)
             {
                 // die ersten paar Male: leise Hinweis auf die andere App
                 var r = new Rectangle(m, ClientSize.Height - S(44), w - 2 * m, S(30));
-                Draw(g, "Auch von loaleo: Etsik, für einen ruhigen Laptop ›", Theme.Small, r,
-                    Add("etsik", r, delegate { Web("https://github.com/loaxleo/Etsik#readme"); }) ? Theme.P.Text : Theme.P.Muted, Mid);
+                Draw(g, "Auch von loaleo: Ipmok, für einen ruhigen Laptop ›", Theme.Small, r,
+                    Add("etsik", r, delegate { Web("https://github.com/loaxleo/Xob#readme"); }) ? Theme.P.Text : Theme.P.Muted, Mid);
             }
         }
 
@@ -2735,7 +2735,7 @@ namespace XifezApp
             base.OnMouseUp(e);
         }
 
-        // keine Tastenkuerzel: alles per Klick, wie in Etsik
+        // keine Tastenkuerzel: alles per Klick, wie in Ipmok
     }
 
     static class Program
@@ -2754,7 +2754,7 @@ namespace XifezApp
             if (Settings.Get("am1", "") + Settings.Get("am2", "") + Settings.Get("pm1", "") + Settings.Get("pm2", "") != "" && Settings.Get("plan0", "") == "")
                 for (int i = 0; i < 5; i++)
                     Settings.Set("plan" + i, Day.Parse("1;" + Settings.Int("am1", 480) + "-" + Settings.Int("am2", 720) + ";" + Settings.Int("pm1", 780) + "-" + Settings.Int("pm2", 1020)).ToString());
-            // bis 1.5 lag die Woche nur in Xifez: in die gemeinsame Datei mit Etsik, ausser Etsik hat schon eine
+            // bis 1.5 lag die Woche nur in Xifez: in die gemeinsame Datei mit Ipmok, ausser Ipmok hat schon eine
             if (!Zeiten.HasWeek)
             {
                 var w = new bool[7][];
@@ -2798,7 +2798,7 @@ namespace XifezApp
             {
                 if (!created)
                 {
-                    // Etsik-Fokus (Schalter in Etsik): die laufende App wecken oder zurueck nach Plan
+                    // Ipmok-Fokus (Schalter in Ipmok): die laufende App wecken oder zurueck nach Plan
                     if (args.Length > 0 && args[0] == "--wach") wake.Set();
                     else if (args.Length > 0 && args[0] == "--frei") free.Set();
                     else if (!still) signal.Set();

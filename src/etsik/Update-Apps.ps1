@@ -1,7 +1,7 @@
 ﻿<#
-    Etsik - app updates
-    Runs as the scheduled task "Etsik - App updates" (highest privileges),
-    from the admin-only folder %ProgramData%\Etsik. Because the task already
+    Ipmok - app updates
+    Runs as the scheduled task "Ipmok - App updates" (highest privileges),
+    from the admin-only folder %ProgramData%\Ipmok. Because the task already
     runs elevated, installers do not show an admin prompt.
     Runs without a window; the progress goes to the app (see Lang.ps1).
 #>
@@ -9,7 +9,7 @@
 
 $SecureDir = Join-Path $env:ProgramData 'Etsik'
 $LogDir    = Join-Path $SecureDir 'logs'
-$Host.UI.RawUI.WindowTitle = "Etsik - $(T 'upd.title')"
+$Host.UI.RawUI.WindowTitle = "Ipmok - $(T 'upd.title')"
 
 New-Item -ItemType Directory -Path $LogDir -Force -ErrorAction SilentlyContinue | Out-Null
 Start-Progress (Join-Path $SecureDir 'progress\updates.txt') ''
@@ -17,7 +17,7 @@ Send-Progress 'STEP' 0 0 (T 'upd.searching')
 Start-Transcript -Path (Join-Path $LogDir ("app-updates_{0:yyyyMMdd_HHmm}.log" -f (Get-Date))) | Out-Null
 
 Write-Host ''
-Write-Host "  Etsik - $((T 'upd.title').ToUpper())" -ForegroundColor White
+Write-Host "  Ipmok - $((T 'upd.title').ToUpper())" -ForegroundColor White
 Write-Host '  ------------------------------------------------------------' -ForegroundColor DarkGray
 Write-Host ''
 

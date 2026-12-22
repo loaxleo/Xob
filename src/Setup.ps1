@@ -3,7 +3,7 @@
     Install:   double-click "Install.cmd" - Xob opens at the end, that is the confirmation
     Update:    started by Xob (-Update), keeps everything
     Uninstall: Windows Settings > Apps > Xob > Uninstall
-    Installed Etsik and Xifez move in: settings, battery history, times, sites, tasks.
+    Installed Ipmok and Xifez move in: settings, battery history, times, sites, tasks.
     A new install turns nothing on - Xob asks at the first start what you want.
 #>
 param(
@@ -17,26 +17,26 @@ $AppName     = 'Xob'
 $AppVersion  = [regex]::Match((Get-Content -LiteralPath (Join-Path $SourceDir 'Version.cs') -Raw -ErrorAction SilentlyContinue), 'const string Version = "([0-9.]+)"').Groups[1].Value
 $InstallDir  = Join-Path $env:LOCALAPPDATA "Programs\$AppName"
 $DataDir     = Join-Path $env:LOCALAPPDATA $AppName
-$EtsikDir    = Join-Path $InstallDir 'etsik'
+$IpmokDir    = Join-Path $InstallDir 'etsik'
 $Exe         = Join-Path $InstallDir 'xob.exe'
-$EtsikExe    = Join-Path $EtsikDir 'etsik.exe'
+$IpmokExe    = Join-Path $IpmokDir 'etsik.exe'
 $UninstKey   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Xob'
 $RunKey      = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $Programs    = [Environment]::GetFolderPath('Programs')
 $Desktop     = [Environment]::GetFolderPath('Desktop')
 $StartLink   = Join-Path $Programs "$AppName.lnk"
 $DesktopLink = Join-Path $Desktop "$AppName.lnk"
-$HotkeyLinks = @('Etsik Fokusmodus (Strg+Alt+M).lnk', 'Etsik Focus mode (Ctrl+Alt+M).lnk') | ForEach-Object { Join-Path $Programs $_ }
+$HotkeyLinks = @('Ipmok Fokusmodus (Strg+Alt+M).lnk', 'Ipmok Focus mode (Ctrl+Alt+M).lnk', 'Etsik Fokusmodus (Strg+Alt+M).lnk', 'Etsik Focus mode (Ctrl+Alt+M).lnk') | ForEach-Object { Join-Path $Programs $_ }
 $PsExe       = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
-$EtsikState  = Join-Path $env:LOCALAPPDATA 'Etsik'
-$EtsikSecure = Join-Path $env:ProgramData 'Etsik'
+$IpmokState  = Join-Path $env:LOCALAPPDATA 'Etsik'   # Ipmok was called Etsik: data folder and admin tasks keep that name
+$IpmokSecure = Join-Path $env:ProgramData 'Etsik'
 $CleanupTask = 'Etsik - Cleanup'
 $UpdateTask  = 'Etsik - App updates'
 
 # the apps on their own, before Xob
 $Old = @{
-    EtsikDir  = Join-Path $env:LOCALAPPDATA 'Programs\Etsik'
-    EtsikKey  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Etsik'
+    IpmokDir  = Join-Path $env:LOCALAPPDATA 'Programs\Etsik'   # Ipmok on its own, under its first name
+    IpmokKey  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Etsik'
     XifezDir  = Join-Path $env:LOCALAPPDATA 'Programs\Xifez'
     XifezKey  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\loaleoXifez'
     Links     = @((Join-Path $Programs 'Etsik.lnk'), (Join-Path $Desktop 'Etsik.lnk'), (Join-Path $Programs 'Xifez.lnk'), (Join-Path $Desktop 'Xifez.lnk'))
@@ -88,10 +88,10 @@ function Stop-Apps {
 }
 
 function Invoke-Admin([string]$Actions) {
-    # One admin prompt for all of Etsik's admin actions
+    # One admin prompt for all of Ipmok's admin actions
     try {
         Start-Process -FilePath $PsExe -Verb RunAs -Wait -WindowStyle Hidden -ErrorAction Stop `
-            -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$EtsikDir\Admin.ps1`" -Actions $Actions" | Out-Null
+            -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$IpmokDir\Admin.ps1`" -Actions $Actions" | Out-Null
         return $true
     } catch { return $false }   # admin prompt declined
 }
@@ -112,18 +112,18 @@ function Invoke-Csc([string]$Out, [string]$Icon, [string[]]$Extra, [string[]]$So
 
 function Build-Apps {
     $common = @("$InstallDir\Version.cs", "$InstallDir\Zeiten.cs")
-    # etsik.exe: Etsik's background tasks (Wi-Fi rules, cleanup, Ctrl+Alt+M) - opens Xob when started without a task
-    Invoke-Csc $EtsikExe "$EtsikDir\etsik.ico" @() (@("$EtsikDir\App.cs") + $common)
-    # xob.exe: the window with Etsik and Xifez inside
+    # etsik.exe: Ipmok's background tasks (Wi-Fi rules, cleanup, Ctrl+Alt+M) - opens Xob when started without a task
+    Invoke-Csc $IpmokExe "$IpmokDir\etsik.ico" @() (@("$IpmokDir\App.cs") + $common)
+    # xob.exe: the window with Ipmok and Xifez inside
     $xifez = 'App.cs', 'Acts.cs', 'Rules.cs', 'Bridge.cs' | ForEach-Object { "$InstallDir\xifez\$_" }
     Invoke-Csc $Exe "$InstallDir\xob.ico" @('/define:XOB', '/main:XobApp.Program', '/r:UIAutomationClient.dll', '/r:UIAutomationTypes.dll', '/r:WindowsBase.dll') `
-        (@("$InstallDir\Xob.cs", "$EtsikDir\App.cs") + $xifez + $common)
+        (@("$InstallDir\Xob.cs", "$IpmokDir\App.cs") + $xifez + $common)
 }
 
 function New-Shortcut([string]$Path) {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($Path)
     $l.TargetPath = $Exe; $l.Arguments = ''; $l.WorkingDirectory = $InstallDir; $l.IconLocation = "$Exe,0"
-    $l.Description = Tx 'Etsik, Xifez und mehr in einem Fenster' 'Etsik, Xifez and more in one window'
+    $l.Description = Tx 'Ipmok, Xifez und mehr in einem Fenster' 'Ipmok, Xifez and more in one window'
     $l.Save()
 }
 
@@ -215,23 +215,23 @@ if ($Uninstall) {
     Set-Location $env:TEMP
     Stop-Apps
     Remove-Item -LiteralPath $HotkeyLinks -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath "$EtsikDir\Background.ps1") { & $PsExe -NoProfile -ExecutionPolicy Bypass -File "$EtsikDir\Background.ps1" -Remove }
-    if ((Test-TaskExists $CleanupTask) -or (Test-TaskExists $UpdateTask) -or (Test-Path -LiteralPath $EtsikSecure)) {
-        if (-not (Invoke-Admin 'remove-all')) { [void](Show-Box (Tx "Die Aufgaben mit Adminrechten konnten nicht entfernt werden.`n$EtsikSecure" "The tasks with admin rights could not be removed.`n$EtsikSecure") 'OK' 'Warning') }
+    if (Test-Path -LiteralPath "$IpmokDir\Background.ps1") { & $PsExe -NoProfile -ExecutionPolicy Bypass -File "$IpmokDir\Background.ps1" -Remove }
+    if ((Test-TaskExists $CleanupTask) -or (Test-TaskExists $UpdateTask) -or (Test-Path -LiteralPath $IpmokSecure)) {
+        if (-not (Invoke-Admin 'remove-all')) { [void](Show-Box (Tx "Die Aufgaben mit Adminrechten konnten nicht entfernt werden.`n$IpmokSecure" "The tasks with admin rights could not be removed.`n$IpmokSecure") 'OK' 'Warning') }
     }
     Remove-Item -LiteralPath $StartLink, $DesktopLink -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path $RunKey -Name $AppName -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $UninstKey -Recurse -ErrorAction SilentlyContinue
-    # Etsik's battery history stays if you want it
+    # Ipmok's battery history stays if you want it
     $keep = $false
-    if (Test-Path -LiteralPath (Join-Path $EtsikState 'battery-history.txt')) {
+    if (Test-Path -LiteralPath (Join-Path $IpmokState 'battery-history.txt')) {
         $keep = (Show-Box (Tx 'Akku-Verlauf und Einstellungen behalten?' 'Keep battery history and settings?') 'YesNo' 'Question') -eq 'Yes'
     }
     if ($keep) {
-        Get-ChildItem -LiteralPath $EtsikState -Force -ErrorAction SilentlyContinue |
+        Get-ChildItem -LiteralPath $IpmokState -Force -ErrorAction SilentlyContinue |
             Where-Object { @('battery-history.txt', 'settings.ini') -notcontains $_.Name } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     } else {
-        Remove-Retry $EtsikState -Recurse
+        Remove-Retry $IpmokState -Recurse
         Remove-Retry (Join-Path $env:LOCALAPPDATA 'loaleo\zeiten.ini')
     }
     Remove-Retry (Join-Path $env:LOCALAPPDATA 'Xifez') -Recurse
@@ -245,7 +245,7 @@ if ($Uninstall) {
 # INSTALL / UPDATE
 # ==============================================================================
 $isUpdate  = Test-Path -LiteralPath $UninstKey
-$hadEtsik  = (Test-Path -LiteralPath $Old.EtsikKey) -or (Test-Path -LiteralPath (Join-Path $Old.EtsikDir 'etsik.exe'))
+$hadIpmok  = (Test-Path -LiteralPath $Old.IpmokKey) -or (Test-Path -LiteralPath (Join-Path $Old.IpmokDir 'etsik.exe'))
 $hadXifez  = (Test-Path -LiteralPath $Old.XifezKey) -or (Test-Path -LiteralPath (Join-Path $Old.XifezDir 'Xifez.exe'))
 $xifezAuto = [bool](Get-ItemProperty -Path $RunKey -Name 'Xifez' -ErrorAction SilentlyContinue)
 $wantDesktop = (-not $isUpdate) -or (Test-Path -LiteralPath $DesktopLink) -or (Test-Path -LiteralPath $Old.Links[1]) -or (Test-Path -LiteralPath $Old.Links[3])
@@ -259,21 +259,21 @@ try {
     Get-ChildItem -LiteralPath $InstallDir -File -Recurse | Unblock-File -ErrorAction SilentlyContinue
     Build-Apps
 
-    # first install: the language of Windows; Etsik and Xifez speak it too
+    # first install: the language of Windows; Ipmok and Xifez speak it too
     if (-not (Get-XobSetting 'sprache' '')) { Set-XobSetting 'sprache' $(if ($En) { 'en' } else { 'de' }) }
 
-    # Etsik and Xifez move in: what was installed is on, everything else stays off
-    if ($hadEtsik) { Set-XobSetting 'etsik' '1' }
+    # Ipmok and Xifez move in: what was installed is on, everything else stays off
+    if ($hadIpmok) { Set-XobSetting 'etsik' '1' }
     if ($hadXifez) { Set-XobSetting 'xifez' '1' }
-    if ($hadEtsik -or $hadXifez) { Set-XobSetting 'start' 'fertig' }
+    if ($hadIpmok -or $hadXifez) { Set-XobSetting 'start' 'fertig' }
     if ($hadXifez -and ($xifezAuto -or -not (Get-ItemProperty -Path $RunKey -Name $AppName -ErrorAction SilentlyContinue))) {
         Set-ItemProperty -Path $RunKey -Name $AppName -Value "`"$Exe`" --still"
     }
-    if ($hadEtsik -or $hadXifez) {
+    if ($hadIpmok -or $hadXifez) {
         Remove-ItemProperty -Path $RunKey -Name 'Xifez' -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $Old.Links -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $Old.EtsikKey, $Old.XifezKey -Recurse -ErrorAction SilentlyContinue
-        Remove-Retry $Old.EtsikDir -Recurse
+        Remove-Item -LiteralPath $Old.IpmokKey, $Old.XifezKey -Recurse -ErrorAction SilentlyContinue
+        Remove-Retry $Old.IpmokDir -Recurse
         Remove-Retry $Old.XifezDir -Recurse
     }
     # an autostart entry of Xob always points to this xob.exe
@@ -282,12 +282,12 @@ try {
     New-Shortcut $StartLink
     if ($wantDesktop) { New-Shortcut $DesktopLink } else { Remove-Item -LiteralPath $DesktopLink -ErrorAction SilentlyContinue }
 
-    # shortcuts pinned to the taskbar keep their own copy: Etsik, Xifez and Xob point to Xob now
+    # shortcuts pinned to the taskbar keep their own copy: Ipmok, Xifez and Xob point to Xob now
     $pinned = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
     $shell  = New-Object -ComObject WScript.Shell
     Get-ChildItem -LiteralPath $pinned -Filter '*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {
         $l = $shell.CreateShortcut($_.FullName)
-        $ours = ($l.TargetPath -like "$InstallDir*") -or ($l.TargetPath -like "$($Old.EtsikDir)*") -or ($l.TargetPath -like "$($Old.XifezDir)*")
+        $ours = ($l.TargetPath -like "$InstallDir*") -or ($l.TargetPath -like "$($Old.IpmokDir)*") -or ($l.TargetPath -like "$($Old.XifezDir)*")
         if ($ours -and $l.Arguments -notlike '*--toggle*') {
             $l.TargetPath = $Exe; $l.Arguments = ''; $l.WorkingDirectory = $InstallDir; $l.IconLocation = "$Exe,0"; $l.Save()
         }
@@ -316,23 +316,23 @@ try {
     exit 1
 }
 
-# --- Etsik's background work: only while Etsik is on ------------------------------------
+# --- Ipmok's background work: only while Ipmok is on ------------------------------------
 if ((Get-XobSetting 'etsik' '0') -eq '1') {
-    if ($hadHotkey -or $hadEtsik) {
+    if ($hadHotkey -or $hadIpmok) {
         Remove-Item -LiteralPath $HotkeyLinks -ErrorAction SilentlyContinue
-        Start-Process -FilePath $EtsikExe -ArgumentList '--hotkey on' -Wait
+        Start-Process -FilePath $IpmokExe -ArgumentList '--hotkey on' -Wait
     }
-    & $PsExe -NoProfile -ExecutionPolicy Bypass -File "$EtsikDir\Background.ps1" -Sync -Apply
+    & $PsExe -NoProfile -ExecutionPolicy Bypass -File "$IpmokDir\Background.ps1" -Sync -Apply
 
-    # Admin part (only if it was turned on in Etsik): one prompt, and only when something there really changes
+    # Admin part (only if it was turned on in Ipmok): one prompt, and only when something there really changes
     $wantSchedule = Test-TaskExists $CleanupTask
     $wantUpdates  = Test-TaskExists $UpdateTask
     function Test-SecureCurrent {
-        if (-not (Test-Path -LiteralPath (Join-Path $EtsikSecure 'etsik.exe'))) { return $false }
+        if (-not (Test-Path -LiteralPath (Join-Path $IpmokSecure 'etsik.exe'))) { return $false }
         foreach ($f in 'Clean-CDrive.ps1', 'Update-Apps.ps1', 'Lang.ps1', 'lang\de.txt', 'lang\en.txt') {
-            $a = Join-Path $EtsikSecure $f
+            $a = Join-Path $IpmokSecure $f
             if (-not (Test-Path -LiteralPath $a)) { return $false }
-            if ((Get-FileHash -LiteralPath $a).Hash -ne (Get-FileHash -LiteralPath (Join-Path $EtsikDir $f)).Hash) { return $false }
+            if ((Get-FileHash -LiteralPath $a).Hash -ne (Get-FileHash -LiteralPath (Join-Path $IpmokDir $f)).Hash) { return $false }
         }
         return $true
     }

@@ -1,4 +1,4 @@
-// Xob - Etsik and Xifez in one window, Dur-Moll-Trainer and Prise one click away.
+// Xob - Ipmok and Xifez in one window, Dur-Moll-Trainer and Prise one click away.
 // Nothing is on at first: you choose what Xob does for you.
 // C# 5, compiled on the PC by Setup.ps1 together with etsik\App.cs, xifez\*.cs and Zeiten.cs.
 using System;
@@ -23,7 +23,7 @@ namespace XobApp
     static partial class Xob
     {
         public const string Name = "Xob";
-        public const float Zoom = 1.4f;   // Etsik and Xifez are shown 1.4 times as big as on their own
+        public const float Zoom = 1.4f;   // Ipmok and Xifez are shown 1.4 times as big as on their own
         public const string TrainerUrl = "https://loaxleo.github.io/Dur-Moll-Trainer/";
         public const string PriseUrl = "https://priseapp.uk/";
         public static readonly string Exe = Application.ExecutablePath;
@@ -109,7 +109,7 @@ namespace XobApp
         }
     }
 
-    // colours: on the Xifez page those of Xifez (tinted while it is awake), otherwise those of Etsik
+    // colours: on the Xifez page those of Xifez (tinted while it is awake), otherwise those of Ipmok
     class Pal
     {
         public Color Bg, Face, Dark, Light, Off, Text, Muted, Accent, Line;
@@ -139,7 +139,7 @@ namespace XobApp
     static class Art
     {
         public static readonly Color Ink = ColorTranslator.FromHtml("#161616");
-        public static readonly Color Etsik = ColorTranslator.FromHtml("#FF5A1F");
+        public static readonly Color Ipmok = ColorTranslator.FromHtml("#FF5A1F");
 
         static GraphicsPath Rounded(RectangleF r, float rad)
         {
@@ -261,7 +261,7 @@ namespace XobApp
         }
     }
 
-    // one release note: "# Etsik 7.5.0 | 22.12.2026 | Titel" followed by "- point" lines (neuigkeiten.txt)
+    // one release note: "# Ipmok 7.5.0 | 22.12.2026 | Titel" followed by "- point" lines (neuigkeiten.txt)
     class Note
     {
         public string App, Version, Date, Title;
@@ -321,7 +321,7 @@ namespace XobApp
         readonly bool[] pick = new bool[4];   // first start
 
         static readonly string[] Apps = { "etsik", "xifez", "trainer", "prise" };
-        static string AppName(string k) { return k == "etsik" ? "Etsik" : k == "xifez" ? "Xifez" : k == "trainer" ? "Dur-Moll-Trainer" : "Prise"; }
+        static string AppName(string k) { return k == "etsik" ? "Ipmok" : k == "xifez" ? "Xifez" : k == "trainer" ? "Dur-Moll-Trainer" : "Prise"; }
         static string AppWhat(string k)
         {
             if (k == "etsik") return Tx.T("Fokus, Check und Aufräumen", "Focus, check and clean-up");
@@ -353,7 +353,7 @@ namespace XobApp
 
             timer.Tick += delegate
             {
-                // colours changed in Etsik or Xifez (or Xifez woke up): repaint the side bar
+                // colours changed in Ipmok or Xifez (or Xifez woke up): repaint the side bar
                 string k = Pal.Now(page == "xifez").Key() + "|" + SideValue("etsik") + SideValue("xifez");
                 if (k != palKey) { palKey = k; Invalidate(); }
             };
@@ -407,7 +407,7 @@ namespace XobApp
             catch (Exception ex) { Xob.Log("xifez", ex); xifez = null; }
         }
 
-        void BootEtsik()
+        void BootIpmok()
         {
             if (etsik != null) return;
             try { etsik = Loaleo.Program.Boot(); Embed(etsik); }
@@ -438,7 +438,7 @@ namespace XobApp
             if (p == "etsik" && !Settings.On("etsik")) p = "settings";
             if (p == "xifez" && (!Settings.On("xifez") || xifez == null)) p = "settings";
             page = p;
-            if (p == "etsik") BootEtsik();
+            if (p == "etsik") BootIpmok();
             if (etsik != null) { etsik.Visible = p == "etsik"; if (p == "etsik") { etsik.Shown2(); etsik.BringToFront(); } }
             if (xifez != null) { xifez.Visible = p == "xifez"; if (p == "xifez") xifez.BringToFront(); }
             if (p == "news" && notes == null) notes = Note.Load();
@@ -455,7 +455,7 @@ namespace XobApp
             {
                 if (k == "etsik")
                 {
-                    // Wi-Fi rules, update check and Ctrl+Alt+M only while Etsik is on
+                    // Wi-Fi rules, update check and Ctrl+Alt+M only while Ipmok is on
                     Loaleo.App.RunHidden("Background.ps1", on ? "-Sync -Apply" : "-Remove");
                     if (File.Exists(Loaleo.App.Exe)) Process.Start(new ProcessStartInfo(Loaleo.App.Exe, "--hotkey " + (on ? "on" : "off")) { UseShellExecute = false, CreateNoWindow = true });
                     if (!on && etsik != null) { Controls.Remove(etsik); etsik.Dispose(); etsik = null; }
@@ -494,7 +494,7 @@ namespace XobApp
             if (!e.Cancel && e.CloseReason == CloseReason.UserClosing) Application.Exit();
         }
 
-        // --- updates: Xob looks for them, also for Etsik and Xifez ---------------------------
+        // --- updates: Xob looks for them, also for Ipmok and Xifez ---------------------------
         void CheckInBackground(bool now)
         {
             if (checking) return;
@@ -597,7 +597,7 @@ namespace XobApp
         {
             int lw = Width0(g, Xob.Name, bold);
             Draw(g, Xob.Name, bold, new Rectangle(x, y, lw + S(4), S(30)), p.Text, Lft);
-            // light/dark and colour stay in Etsik and Xifez (their heads) and under Settings
+            // light/dark and colour stay in Ipmok and Xifez (their heads) and under Settings
         }
 
         void Side(Graphics g, Pal p, int h)
@@ -616,14 +616,14 @@ namespace XobApp
                     if (a) Art.Fill(g, new RectangleF(r.X + 2, r.Y + 2, r.Width, r.Height), S(12), Color.FromArgb(110, p.Dark));
                     Art.Fill(g, r, S(12), p.Face);
                 }
-                Color ic = k == "etsik" ? Art.Etsik : k == "xifez" ? XifezApp.Theme.CrossColor : (a || hv ? p.Text : p.Muted);
+                Color ic = k == "etsik" ? Art.Ipmok : k == "xifez" ? XifezApp.Theme.CrossColor : (a || hv ? p.Text : p.Muted);
                 Art.Icon(g, k, new RectangleF(r.X + S(14), r.Y + S(10), S(20), S(20)), ic);
                 Draw(g, name, a ? bold : normal, new Rectangle(r.X + S(46), r.Y, r.Width - S(90), r.Height), a || hv ? p.Text : p.Muted, Lft);
                 if (web) Art.Icon(g, "out", new RectangleF(r.Right - S(26), r.Y + S(15), S(10), S(10)), p.Muted);
                 else Draw(g, val, small, new Rectangle(r.Right - S(70), r.Y, S(56), r.Height), p.Muted, Rgt);
                 y += S(44);
             };
-            if (Settings.On("etsik")) row("etsik", "Etsik", SideValue("etsik"), false);
+            if (Settings.On("etsik")) row("etsik", "Ipmok", SideValue("etsik"), false);
             if (Settings.On("xifez")) row("xifez", "Xifez", SideValue("xifez"), false);
             if (Settings.On("trainer") || Settings.On("prise"))
             {
@@ -740,7 +740,7 @@ namespace XobApp
         {
             PageTitle(g, p, Tx.T("Neuigkeiten", "What's new"));
             int x = S(264);
-            foreach (string f in new[] { "Alle", "Xob", "Etsik", "Xifez" })
+            foreach (string f in new[] { "Alle", "Xob", "Ipmok", "Xifez" })
             {
                 string ff = f;
                 string label = f == "Alle" ? Tx.T("Alle", "All") : f;
@@ -768,7 +768,7 @@ namespace XobApp
                 {
                     if (filter != "Alle" && n.App != filter) continue;
                     int bh = S(12) + S(22) + n.Points.Count * S(17) + S(12);
-                    Color ic = n.App == "Etsik" ? Art.Etsik : n.App == "Xifez" ? XifezApp.Theme.CrossColor : p.Text;
+                    Color ic = n.App == "Ipmok" ? Art.Ipmok : n.App == "Xifez" ? XifezApp.Theme.CrossColor : p.Text;
                     if (n.App == "Xob") Art.Logo(g, "xob", new RectangleF(area.X + S(16), y + S(13), S(20), S(20)));
                     else Art.Icon(g, n.App.ToLowerInvariant(), new RectangleF(area.X + S(16), y + S(13), S(20), S(20)), ic);
                     string head = n.App + " " + n.Version;
@@ -879,7 +879,7 @@ namespace XobApp
             Location = new Point(-5000, -5000);
             ShowInTaskbar = false;
             Show();
-            try { BootEtsik(); } catch (Exception ex) { Xob.Log("bilder etsik", ex); }
+            try { BootIpmok(); } catch (Exception ex) { Xob.Log("bilder etsik", ex); }
             try { XifezApp.Theme.Load(); xifez = new XifezApp.MainForm(false); Embed(xifez); } catch (Exception ex) { Xob.Log("bilder xifez", ex); }
             Settings.Set("etsik", "1"); Settings.Set("xifez", "1"); Settings.Set("trainer", "1"); Settings.Set("prise", "1");
             foreach (string look in new[] { "graphit", "weiss" })
@@ -922,7 +922,7 @@ namespace XobApp
             {
                 if (!created && mode != "--bilder")
                 {
-                    // already running: Etsik focus wakes Xifez, otherwise bring the window to the front
+                    // already running: Ipmok focus wakes Xifez, otherwise bring the window to the front
                     if (mode == "--wach") wake.Set();
                     else if (mode == "--frei") free.Set();
                     else if (!still) show.Set();
@@ -938,7 +938,7 @@ namespace XobApp
                 using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
                 try { uint sys = GetDpiForSystem(); if (sys > 0) scale = Math.Max(scale, sys / 96f); } catch (Exception) { }
                 Shell.Scale = scale;
-                // Etsik and Xifez inside: bigger, but notices and the cross on the screen stay their size
+                // Ipmok and Xifez inside: bigger, but notices and the cross on the screen stay their size
                 Loaleo.App.Embedded = XifezApp.App.Embedded = true;
                 Loaleo.Theme.Scale = XifezApp.Theme.Scale = scale * Xob.Zoom;
                 XifezApp.Theme.Zoom = Xob.Zoom;

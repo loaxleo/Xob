@@ -85,7 +85,7 @@ jobs:
           if (Test-Path (Join-Path $dl 'Xob (1)')) { throw 'extracted folder still there' }
           if (Test-Path (Join-Path $dl 'Xob (1).zip')) { throw 'ZIP still there' }
           if (-not (Test-Path (Join-Path $dl 'fremd.txt'))) { throw 'deleted a file that is not ours' }
-          # Etsik and Xifez moved in: data kept, both on, old programs, entries and shortcuts gone
+          # Etsik (now Ipmok) and Xifez moved in: data kept, both on, old programs, entries and shortcuts gone
           if (-not (Select-String -Path (Join-Path $env:LOCALAPPDATA 'Etsik\battery-history.txt') -Pattern '2025-01-01' -Quiet)) { throw 'battery history lost' }
           if (-not (Select-String -Path (Join-Path $env:LOCALAPPDATA 'Xifez\einstellungen.ini') -Pattern 'kreuz=blau' -Quiet)) { throw 'Xifez settings lost' }
           $ini = Join-Path $env:LOCALAPPDATA 'Xob\einstellungen.ini'
@@ -96,8 +96,9 @@ jobs:
           foreach ($l in 'Etsik.lnk', 'Xifez.lnk') { if (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) $l)) { throw "old shortcut: $l" } }
           if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xifez' -ErrorAction SilentlyContinue) { throw 'old Xifez autostart still there' }
           if (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xob' -ErrorAction SilentlyContinue)) { throw 'Xob does not start with Windows (Xifez did)' }
-          # Etsik's tasks point to the new etsik.exe
-          $t = Get-ScheduledTask -TaskName 'Etsik - Update check' -ErrorAction SilentlyContinue
+          # Ipmok's tasks (formerly Etsik) point to the new etsik.exe; the old ones are gone
+          if (Get-ScheduledTask -TaskName 'Etsik - Update check' -ErrorAction SilentlyContinue) { throw 'old task name still there' }
+          $t = Get-ScheduledTask -TaskName 'Ipmok - Update check' -ErrorAction SilentlyContinue
           if ($t -and $t.Actions[0].Execute -notlike "$app\etsik\etsik.exe") { throw "task points elsewhere: $($t.Actions[0].Execute)" }
           # Xob starts and stays open
           $p = Start-Process $exe -PassThru
@@ -172,7 +173,7 @@ jobs:
           $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$env:RUNNER_TEMP\Setup.ps1`" -Uninstall" -Wait -PassThru
           if (Test-Path $app) { throw 'program folder still there' }
           if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Xob') { throw 'still listed under Apps' }
-          if (Get-ScheduledTask -TaskName 'Etsik*' -ErrorAction SilentlyContinue) { throw 'tasks left behind' }
+          if (Get-ScheduledTask -TaskName 'Etsik*', 'Ipmok*' -ErrorAction SilentlyContinue) { throw 'tasks left behind' }
           if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xob' -ErrorAction SilentlyContinue) { throw 'autostart left behind' }
           if (Test-Path (Join-Path $env:LOCALAPPDATA 'loaleo\zeiten.ini')) { throw 'shared times left behind' }
 

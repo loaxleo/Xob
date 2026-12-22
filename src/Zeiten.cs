@@ -1,4 +1,4 @@
-﻿// Gemeinsame Zeiten von Etsik und Xifez (Datei ist in beiden Repos gleich).
+﻿// Gemeinsame Zeiten von Ipmok und Xifez (Datei ist in beiden Repos gleich).
 // Stundenplan oder Arbeitszeiten liegen in %LOCALAPPDATA%\loaleo\zeiten.ini, ohne Konto und ohne Server:
 // Was man in der einen App eintraegt oder verbindet, gilt sofort auch in der anderen.
 //
@@ -88,7 +88,7 @@ namespace LoaleoZeiten
                     Directory.CreateDirectory(Dir);
                     var keys = new List<string>(d.Keys);
                     keys.Sort(StringComparer.Ordinal);
-                    var sb = new StringBuilder("# Zeiten fuer Etsik und Xifez\r\n");
+                    var sb = new StringBuilder("# Zeiten fuer Ipmok und Xifez\r\n");
                     foreach (string k in keys) if (d[k] != null) sb.Append(k).Append('=').Append(d[k]).Append("\r\n");
                     string tmp = FilePath + ".neu";
                     File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
@@ -110,7 +110,7 @@ namespace LoaleoZeiten
 
         // --- die andere App -----------------------------------------------------------------
         static string Programs { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"); } }
-        public static string EtsikExe { get { return Path.Combine(Programs, @"Xob\etsik\etsik.exe"); } }
+        public static string IpmokExe { get { return Path.Combine(Programs, @"Xob\etsik\etsik.exe"); } }
         public static string XifezExe { get { return Path.Combine(Programs, @"Xob\xob.exe"); } }
 
         // --- gemeinsamer Look ----------------------------------------------------------------

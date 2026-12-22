@@ -1,4 +1,4 @@
-# Etsik - Deutsch (Standard)
+﻿# Ipmok - Deutsch (Standard)
 # Format: schluessel=Text   {0} {1} ... werden ersetzt, \n = neue Zeile
 
 # --- App: allgemein
@@ -43,12 +43,12 @@ rule.bton.short=Bluetooth an
 msg.admin=Einen Moment …
 msg.declined=Abgelehnt
 msg.failed=Hat nicht geklappt
-msg.update=Etsik {0} ist da
+msg.update=Xob {0} ist da
 msg.open=Installieren
 msg.update.loading=Update wird geladen …
 upd.none=Kein Update gefunden.
 msg.update.checking=Suche nach Updates …
-hotkey.desc=Etsik: Fokusmodus an/aus
+hotkey.desc=Ipmok: Fokusmodus an/aus
 
 # --- Hintergrund (WLAN-Regeln)
 bg.title=WLAN-Regeln
@@ -372,5 +372,5 @@ hog.text.cloud=Deine eigene Datei. Hier gelöscht ist sie auch online weg.
 hog.text.backup=Kopien deiner Notizbücher. Vorher prüfen, ob online alles da ist.
 hog.text.phone=Sicherungen deiner Apple-Geräte. Ohne sie kein Zurück zu einem alten Stand.
 hog.text.rest=Das Programm ist weg, die Daten sind noch da. Darin können Passwörter sein.
-hog.text.folder=Etsik kennt diesen Ordner nicht. Zuerst hineinschauen.
+hog.text.folder=Ipmok kennt diesen Ordner nicht. Zuerst hineinschauen.
 hog.more=Weitere

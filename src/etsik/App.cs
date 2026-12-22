@@ -1,4 +1,4 @@
-// Etsik - Windows app (formerly loaleo PC Tool)
+// Ipmok - Windows app (formerly loaleo PC Tool)
 // Compiled on your PC during setup (no ready-made .exe in the repository).
 // C# 5 / .NET Framework 4 / WinForms: starts fast, needs little memory.
 using System;
@@ -20,8 +20,8 @@ using Microsoft.Win32;
 using LoaleoZeiten;
 
 #if !XOB   // inside xob.exe Xob has its own title
-[assembly: System.Reflection.AssemblyTitle("Etsik")]
-[assembly: System.Reflection.AssemblyProduct("Etsik")]
+[assembly: System.Reflection.AssemblyTitle("Ipmok")]
+[assembly: System.Reflection.AssemblyProduct("Ipmok")]
 [assembly: System.Reflection.AssemblyVersion("7.5.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("7.5.0.0")]
 #endif
@@ -34,16 +34,16 @@ namespace Loaleo
     static class App
     {
         public const string Version = "7.5.0";
-        public const string Repo = "loaxleo/Xob";   // Etsik is part of Xob: updates come from there
-        public const string Name = "Etsik";
-        public const string CleanupTask = "Etsik - Cleanup";
+        public const string Repo = "loaxleo/Xob";   // Ipmok is part of Xob: updates come from there
+        public const string Name = "Ipmok";
+        public const string CleanupTask = "Etsik - Cleanup";   // admin tasks keep their first name (renaming needs admin rights)
         public const string UpdateTask = "Etsik - App updates";
 
         // in Xob: etsik.exe lies in Programs\Xob\etsik, xob.exe one folder up
         public static readonly string Dir = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "App.cs")) || !Directory.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "etsik"))
             ? AppDomain.CurrentDomain.BaseDirectory : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "etsik") + "\\";
         public static readonly string StateDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Etsik");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Etsik");   // the data folder keeps its first name
         public static readonly string SecureDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Etsik");
         public static readonly string PsExe = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
@@ -278,7 +278,8 @@ namespace Loaleo
     static class Hotkey
     {
         static string Programs { get { return Environment.GetFolderPath(Environment.SpecialFolder.Programs); } }
-        static readonly string[] Names = { "Etsik Fokusmodus (Strg+Alt+M).lnk", "Etsik Focus mode (Ctrl+Alt+M).lnk" };
+        static readonly string[] Names = { "Ipmok Fokusmodus (Strg+Alt+M).lnk", "Ipmok Focus mode (Ctrl+Alt+M).lnk" };
+        static readonly string[] OldNames = { "Etsik Fokusmodus (Strg+Alt+M).lnk", "Etsik Focus mode (Ctrl+Alt+M).lnk" };   // before the name Ipmok
 
         public static bool Installed
         {
@@ -291,8 +292,8 @@ namespace Loaleo
 
         public static void Set(bool on)
         {
-            foreach (string n in Names)
-                try { File.Delete(Path.Combine(Programs, n)); } catch { }
+            foreach (string n in Names) try { File.Delete(Path.Combine(Programs, n)); } catch { }
+            foreach (string n in OldNames) try { File.Delete(Path.Combine(Programs, n)); } catch { }
             if (!on) return;
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             dynamic lnk = shell.CreateShortcut(Path.Combine(Programs, L.Code == "en" ? Names[1] : Names[0]));
@@ -2656,7 +2657,7 @@ namespace Loaleo
     }
 
     // ==========================================================================
-    // Xifez: "Fokus weckt Xifez" (switch in Etsik). Xifez has its own switch the other way round.
+    // Xifez: "Fokus weckt Xifez" (switch in Ipmok). Xifez has its own switch the other way round.
     // ==========================================================================
     static class Partner
     {
@@ -3031,7 +3032,7 @@ namespace Loaleo
             foreach (Control c in header.Controls) c.Invalidate();
         }
 
-        // in Xob: closing means closing the Xob window, the Etsik page stays
+        // in Xob: closing means closing the Xob window, the Ipmok page stays
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (App.Embedded && e.CloseReason != CloseReason.ApplicationExitCall && e.CloseReason != CloseReason.WindowsShutDown)
@@ -4573,7 +4574,7 @@ namespace Loaleo
     // ==========================================================================
     static class Program
     {
-        // Xob: the Etsik window inside Xob (Theme.Scale is set by Xob)
+        // Xob: the Ipmok window inside Xob (Theme.Scale is set by Xob)
         public static MainForm Boot()
         {
             Theme.MakeFonts();
@@ -4660,7 +4661,7 @@ namespace Loaleo
                 return err == null ? 0 : 1;
             }
 
-            // --fokus on|off: from Xifez ("Etsik-Fokus mitschalten"); off only undoes what Xifez turned on
+            // --fokus on|off: from Xifez ("Ipmok-Fokus mitschalten"); off only undoes what Xifez turned on
             if (mode == "--fokus")
             {
                 string mark = App.InState("fokus-xifez");
@@ -4710,7 +4711,7 @@ namespace Loaleo
                 return 0;
             }
 
-            // Etsik is part of Xob: etsik.exe without a task opens Xob (one folder up)
+            // Ipmok is part of Xob: etsik.exe without a task opens Xob (one folder up)
             try
             {
                 string xob = Path.Combine(Path.GetDirectoryName(App.Dir.TrimEnd('\\')), "xob.exe");

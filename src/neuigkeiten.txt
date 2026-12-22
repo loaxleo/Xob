@@ -1,53 +1,54 @@
-﻿// Neuigkeiten von Xob, Etsik und Xifez. Neueste zuerst.
+﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
-# Xob 1.0.0 | 22.12.2026 | Etsik und Xifez in einem Fenster
+# Xob 1.0.0 | 22.12.2026 | Ipmok und Xifez in einem Fenster
+- Etsik heisst jetzt Ipmok (Kiste und Box wären doppelt gewesen)
 - Beim ersten Start ist alles aus, du wählst selbst
-- Etsik und Xifez wie gewohnt, nur grösser, mit allen Seiten
+- Ipmok und Xifez wie gewohnt, nur grösser, mit allen Seiten
 - Dur-Moll-Trainer und Prise öffnen im Browser
 - Einstellungen, Updates und Neuigkeiten an einem Ort
-- Bestehende Etsik- und Xifez-Installationen kommen mit allen Daten mit
+- Bestehende Ipmok- und Xifez-Installationen kommen mit allen Daten mit
 
-# Etsik 7.5.0 | 22.12.2026 | Platzfresser: zeigt, was sonst noch viel Platz braucht
+# Ipmok 7.5.0 | 22.12.2026 | Platzfresser: zeigt, was sonst noch viel Platz braucht
 - Nach dem Aufräumen steht unten «Platzfresser» (jederzeit auch mit der Taste P)
 - Findet Treiber-Dateien aller Hersteller, Installer, grosse eigene Dateien, Sicherungen und Reste gelöschter Browser
 - Bei jedem Eintrag steht, was es ist; «Ordner öffnen» oder «In den Papierkorb», nichts wird von selbst gelöscht
 - Was nicht in den Papierkorb passt, bleibt stehen; unbekannte Ordner lassen sich nur öffnen
 
-# Etsik 7.4.0 | 22.12.2026 | C: aufräumen räumt jetzt auch App-Caches und alte Update-Installer weg
+# Ipmok 7.4.0 | 22.12.2026 | C: aufräumen räumt jetzt auch App-Caches und alte Update-Installer weg
 - C++-Cache von VS Code, heruntergeladene Arduino-Pakete, Vivaldi-Cache und alte Logs von Bambu Studio
 - Liegen gebliebene Update-Installer (z. B. PowerToys), wenn sie älter als 7 Tage sind; wartende Updates bleiben
 - Laufende Programme werden übersprungen; Einstellungen, Projekte und Downloads bleiben unberührt
 
-# Etsik 7.3.0 | 09.12.2026 | wie Xifez: Weiss/Graphit ohne Orange, Kalender oben rechts, Zeiten eintippen, Tage als Spalten, Aktionen unten, keine Tastenkürzel
+# Ipmok 7.3.0 | 09.12.2026 | wie Xifez: Weiss/Graphit ohne Orange, Kalender oben rechts, Zeiten eintippen, Tage als Spalten, Aktionen unten, keine Tastenkürzel
 
-# Etsik 7.2.1 | 09.12.2026 | Farbpunkt immer gefüllt wie in Xifez, keine Tooltips, Zeiten-Raster mit Xifez-Massen (Tage nicht mehr abgeschnitten)
+# Ipmok 7.2.1 | 09.12.2026 | Farbpunkt immer gefüllt wie in Xifez, keine Tooltips, Zeiten-Raster mit Xifez-Massen (Tage nicht mehr abgeschnitten)
 
-# Etsik 7.2.0 | 09.12.2026 | gleicher Look wie Xifez, Fokus weckt Xifez (Schalter), Bilder aller Seiten im Test
+# Ipmok 7.2.0 | 09.12.2026 | gleicher Look wie Xifez, Fokus weckt Xifez (Schalter), Bilder aller Seiten im Test
 - Farbe und Weiss/Graphit gelten auch in Xifez
 - Schalter «Fokus weckt Xifez»; Xifez schaltet über --fokus on/off mit
 - Hinweis auf Xifez nur die ersten fünf Male
 - Test: Bilder aller Seiten in drei Looks als Artefakt
 
-# Etsik 7.1.2 | 09.12.2026 | Kalender: genaue Fehlermeldung, robuster Abruf, Test mit echtem Google-Kalender
+# Ipmok 7.1.2 | 09.12.2026 | Kalender: genaue Fehlermeldung, robuster Abruf, Test mit echtem Google-Kalender
 
-# Etsik 7.1.1 | 09.12.2026 | Kalender-Knöpfe im Text-Look, Admin-Abfrage nur wenn nötig
+# Ipmok 7.1.1 | 09.12.2026 | Kalender-Knöpfe im Text-Look, Admin-Abfrage nur wenn nötig
 - «Link einfügen», «Aktualisieren», «Trennen» wie «Alles erledigen» statt Karten-Knopf
 - Setup fragt nur noch nach Adminrechten, wenn sich die Skripte der Admin-Aufgaben ändern
 - Versionsnummer im Setup kommt aus App.cs
 
-# Etsik 7.1.0 | 09.12.2026 | CI: Zeiten-Test ohne error.log
+# Ipmok 7.1.0 | 09.12.2026 | CI: Zeiten-Test ohne error.log
 
 # Xifez 1.9.0 | 09.12.2026 | Englisch, Zeiten eintippen, Tage als Spalten, keine Tastenkürzel, Sprache unter Mehr
 
-# Xifez 1.8.1 | 09.12.2026 | Kreise wie Etsik (Halbkreis links, Farbpunkt sanft rechts, immer da), genaue Anleitung mit «Los» für die Erweiterung
+# Xifez 1.8.1 | 09.12.2026 | Kreise wie Ipmok (Halbkreis links, Farbpunkt sanft rechts, immer da), genaue Anleitung mit «Los» für die Erweiterung
 
-# Xifez 1.8.0 | 09.12.2026 | Ausgenommen-Liste, Browser-Erweiterung, gleicher Look und Fokus-Schalter mit Etsik, Bilder aller Seiten im Test
+# Xifez 1.8.0 | 09.12.2026 | Ausgenommen-Liste, Browser-Erweiterung, gleicher Look und Fokus-Schalter mit Ipmok, Bilder aller Seiten im Test
 - «−» bei einer Seite: zählt nie mehr, unter «Ausgenommen» zurückholen
 - freiwillige Browser-Erweiterung (nur 127.0.0.1): aktiver Tab direkt aus dem Browser, Schliessen per Tab-ID
-- Farbe und Weiss/Graphit gelten auch in Etsik
-- Schalter «Etsik-Fokus mitschalten»; Etsik kann Xifez wecken (--wach/--frei)
-- Hinweis auf Etsik nur die ersten fünf Male
+- Farbe und Weiss/Graphit gelten auch in Ipmok
+- Schalter «Ipmok-Fokus mitschalten»; Ipmok kann Xifez wecken (--wach/--frei)
+- Hinweis auf Ipmok nur die ersten fünf Male
 - Test: Bilder aller Seiten als Artefakt
 
 # Xifez 1.7.0 | 09.12.2026 | Seiten eintippen oder aus offenen Fenstern wählen, Klick wechselt sofort / nach x Min / bleibt offen
@@ -56,30 +57,30 @@
 
 # Xifez 1.6.1 | 09.12.2026 | Kalender-Seite: Texte gemessen statt übereinander, «Kalender» links vom ×
 
-# Xifez 1.6.0 | 09.12.2026 | Zeiten gemeinsam mit Etsik, Kalender verbinden
-- Woche liegt neu in %LOCALAPPDATA%\loaleo\zeiten.ini (gemeinsam mit Etsik), bisherige Woche wird übernommen
+# Xifez 1.6.0 | 09.12.2026 | Zeiten gemeinsam mit Ipmok, Kalender verbinden
+- Woche liegt neu in %LOCALAPPDATA%\loaleo\zeiten.ini (gemeinsam mit Ipmok), bisherige Woche wird übernommen
 - Kalender per Abo-Link verbinden (Google, Apple, Outlook), ohne Konto; Abruf etwa stündlich
 - mit Kalender zeigt «Zeiten» diese Woche aus dem Kalender
 - klein und versteckt: Woche aus Tabelle laden (Excel, CSV)
-- src/Zeiten.cs ist in Etsik und Xifez dieselbe Datei
+- src/Zeiten.cs ist in Ipmok und Xifez dieselbe Datei
 
-# Etsik 7.0.1 | 08.12.2026 | Meldungen und Titel wie bei Xifez
+# Ipmok 7.0.1 | 08.12.2026 | Meldungen und Titel wie bei Xifez
 - Meldungen erscheinen als kurzes Wort oben rechts neben ✕, wie bei Xifez; keine Karte mehr im Fenster
 - Keine Bestätigungen mehr für Schalter, die man sieht
 - Meldung ausserhalb des Fensters (Strg+Alt+M, WLAN-Regeln, neue Version) genau wie bei Xifez: eine Zeile, flach, Aktion in der Akzentfarbe; «Installieren» installiert direkt
 - Seitentitel oben («‹ MEHR») leise in Grau, beim Darüberfahren dunkel – wie bei Xifez
-- Update-Suche und Download-Links zeigen auf das umbenannte Repo loaxleo/Etsik
+- Update-Suche und Download-Links zeigen auf das umbenannte Repo loaxleo/Ipmok
 
-# Etsik 7.0 | 08.12.2026 | neuer Name, so gross wie Xifez
-- loaleo PC Tool heisst jetzt Etsik («Kiste» rückwärts)
+# Ipmok 7.0 | 08.12.2026 | neuer Name, so gross wie Xifez
+- loaleo PC Tool heisst jetzt Ipmok («Kiste» rückwärts)
 - Ein installiertes loaleo PC Tool wird übernommen: Einstellungen, WLAN-Regeln, Akku-Verlauf, Aufräum-Datum und Aufgaben ziehen mit, das alte Programm verschwindet
 - Wächst mit der Windows-Skalierung wie Xifez (bei 125 % gleich gross); Schrift, Ränder und Kopf genau wie Xifez
 - Version nur noch auf dem Startbildschirm oben rechts; die Seite «Mehr» heisst jetzt auch so
 - PC-Check: auch sechs Aufgaben passen samt «Alles erledigen» ins Fenster
 - Fehler zeigen, was passiert ist; abgelehnte Admin-Abfrage stoppt «Alles erledigen»
-- Release-ZIP heisst Etsik.zip; der Windows-Test prüft zusätzlich den Umzug von loaleo PC Tool 6.5
+- Release-ZIP heisst Ipmok.zip; der Windows-Test prüft zusätzlich den Umzug von loaleo PC Tool 6.5
 
-# Etsik 6.5 | 08.12.2026 | 6.5: Xifez-Grösse, Installation ohne Fragen
+# Ipmok 6.5 | 08.12.2026 | 6.5: Xifez-Grösse, Installation ohne Fragen
 - Fenster so gross wie Xifez (300 × 380), der Knopf so gross wie das Kreuz
 - Version immer oben rechts; neue Version dort als «… installieren», Klick auf die Nummer sucht von Hand
 - Akku-Prozent oben im Kopf, ein Klick öffnet den Akku-Verlauf
@@ -90,7 +91,7 @@
 - Aufräumen: alte Schritt-für-Schritt-Reste entfernt; Hinweis «Tage ohne Neustart» weg (nicht in der App lösbar)
 - Kürzere Texte unter Automatik, README neu
 
-# Etsik 6.4.1 | 08.12.2026 | 6.4.1: Neues, scharfes Logo
+# Ipmok 6.4.1 | 08.12.2026 | 6.4.1: Neues, scharfes Logo
 - Orange Scheibe mit schwarzem Zeiger, klar erkennbar auch in der Taskleiste
 - Das Symbol wird nicht mehr umgerechnet und ist dadurch scharf
 
@@ -123,30 +124,30 @@
 - Waagrechte und senkrechte Tabs, auch eingeklappt
 - Einstellungen aus der alten App «Kreuz» kommen mit
 
-# Etsik 6.4 | 07.12.2026 | 6.4: text buttons, update shown quietly on the main screen
+# Ipmok 6.4 | 07.12.2026 | 6.4: text buttons, update shown quietly on the main screen
 - Buttons are plain text like the links on the main screen: the main
 - A new version shows as one small accent line above the knob
 - Looks for a new version whenever the window opens (at most every
 
-# Etsik 6.3 | 07.12.2026 | 6.3: PC check lists only what can be done, one button does it all
+# Ipmok 6.3 | 07.12.2026 | 6.3: PC check lists only what can be done, one button does it all
 - The result shows only things the app can fix, as actions ("C: aufräumen",
 - Order from least to most interrupting: clean up, app updates, virus
 - "Alles erledigen" runs them one after another on the main screen;
 - Momentary values (memory, charge, days since restart) are no longer hints
 
-# Etsik 6.2 | 07.12.2026 | 6.2: calmer PC check, collected data is kept
+# Ipmok 6.2 | 07.12.2026 | 6.2: calmer PC check, collected data is kept
 - PC check: big number on top, things to look at first (accent dot,
 - Battery history now also stores the charge cycles and keeps up to
 - Updates never touched the data; uninstalling now asks whether to keep
 
-# Etsik 6.1 | 07.12.2026 | 6.1: own accent per colour, cleanup on the main screen
+# Ipmok 6.1 | 07.12.2026 | 6.1: own accent per colour, cleanup on the main screen
 - Each colour has its own accent (tone in tone): sky blue, violet,
 - Clean up is always automatic and runs on the main screen: the scale
 - PC check: value moves below the label when both do not fit, hints
 - No hover texts any more; the free-space number is not a button
 - "C: almost full" without the arrow (it is a hint, not a button)
 
-# Etsik 6.0 | 07.12.2026 | 6.0: progress inside the app, no PowerShell windows
+# Ipmok 6.0 | 07.12.2026 | 6.0: progress inside the app, no PowerShell windows
 - PC check, cleanup and app updates run without a window; the app
 - Step-by-step cleanup asks inside the app with clear buttons;
 - PC check: results as quiet lines with coloured dots, buttons for
@@ -154,7 +155,7 @@
 - Buttons are round pills (filled = main action, outlined = other);
 - Fewer extra messages (focus on/off, started in its own window, ...)
 
-# Etsik 5.2 | 07.12.2026 | 5.2: calmer sub pages, clear update prompt
+# Ipmok 5.2 | 07.12.2026 | 5.2: calmer sub pages, clear update prompt
 - Sub pages: "‹ TITLE" at the top left goes back (or Esc); no back
 - Plain rows without card frames, a soft background only on hover;
 - Text, notes and chart line up with the rows
@@ -162,14 +163,14 @@
 - New version online: its own page "Version x is here" with
 - Focus ring only when using the keyboard; lighter battery bars
 
-# Etsik 5.1 | 07.12.2026 | 5.1: every screen in the new look, sage colour
+# Ipmok 5.1 | 07.12.2026 | 5.1: every screen in the new look, sage colour
 - Rows and buttons are soft rounded cards that sink in when pressed
 - On/off switches are round toggles, orange when on (like the light)
 - Rounded check boxes, notices, storage bar and battery chart
 - Rounded window corners on Windows 11
 - Sage joins the colours (sky, lavender, rosé, sand, sage)
 
-# Etsik 5.0 | 07.12.2026 | 5.0: one button, six colours, new logo
+# Ipmok 5.0 | 07.12.2026 | 5.0: one button, six colours, new logo
 - Main screen is now one big button for focus mode, with a scale,
 - Six looks with the same lightness and contrast: sky, lavender,
 - Free space, battery and startup as small numbers at the top right,
@@ -177,16 +178,16 @@
 - New logo: a knob with pointer and orange light
 - Version number and update check moved to the settings
 
-# Etsik 4.3 | 03.12.2026 | 4.3: energy saver Wi-Fi action and quiet hints
+# Ipmok 4.3 | 03.12.2026 | 4.3: energy saver Wi-Fi action and quiet hints
 - New Wi-Fi rule: energy saver on battery while connected, the old
 - Quiet hint next to STATUS, at most one: restart needed for updates,
 
-# Etsik 4.2 | 03.12.2026 | 4.2: manage startup programs
+# Ipmok 4.2 | 03.12.2026 | 4.2: manage startup programs
 - Main screen: "Startup 5 of 8 on" line, click or A for the list
 - Turn programs on/off like the Task Manager does (nothing is deleted),
 - 4 programs per page, 1-4 to switch, arrow keys to page
 
-# Etsik 4.1 | 02.12.2026 | 4.1: battery status and history
+# Ipmok 4.1 | 02.12.2026 | 4.1: battery status and history
 - Main screen: battery line (laptops only), click or B for details
 - Battery view: charge, health compared to new, charge cycles,
 - Reads the Windows battery report (powercfg) at most once a day and

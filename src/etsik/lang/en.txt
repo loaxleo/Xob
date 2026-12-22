@@ -1,4 +1,4 @@
-# Etsik - English
+﻿# Ipmok - English
 # Format: key=text   {0} {1} ... are replaced, \n = new line
 
 # --- App: general
@@ -43,12 +43,12 @@ rule.bton.short=Bluetooth on
 msg.admin=One moment …
 msg.declined=Declined
 msg.failed=Didn't work
-msg.update=Etsik {0} is out
+msg.update=Xob {0} is out
 msg.open=Install
 msg.update.loading=Downloading the update …
 upd.none=No update found.
 msg.update.checking=Checking for updates …
-hotkey.desc=Etsik: focus mode on/off
+hotkey.desc=Ipmok: focus mode on/off
 
 # --- Background (Wi-Fi rules)
 bg.title=Wi-Fi rules
@@ -372,5 +372,5 @@ hog.text.cloud=Your own file. Deleted here, it is gone online too.
 hog.text.backup=Copies of your notebooks. First check that everything is online.
 hog.text.phone=Backups of your Apple devices. Without them there is no way back to an old state.
 hog.text.rest=The program is gone, its data is still here. It may contain passwords.
-hog.text.folder=Etsik does not know this folder. Look inside first.
+hog.text.folder=Ipmok does not know this folder. Look inside first.
 hog.more=More

@@ -1,5 +1,5 @@
 ﻿<#
-    Etsik - background work (always started without a window)
+    Ipmok - background work (always started without a window)
     -Apply   apply / undo the Wi-Fi rules for the current network
     -Sync    create or remove this user's background tasks to match the settings
              (Wi-Fi rules, update check) and tidy up older versions
@@ -11,13 +11,13 @@ param([switch]$Apply, [switch]$Sync, [switch]$Remove)
 
 $AppDir       = $PSScriptRoot
 $Exe          = Join-Path $AppDir 'etsik.exe'
-$StateDir     = Join-Path $env:LOCALAPPDATA 'Etsik'
+$StateDir     = Join-Path $env:LOCALAPPDATA 'Etsik'   # the data folder keeps its first name
 $RulesFile    = Join-Path $StateDir 'wifi-rules.txt'
 $RuleStateDir = Join-Path $StateDir 'rule-state'
 $ErrorLog     = Join-Path $StateDir 'error.log'
-$RulesTask    = 'Etsik - Wi-Fi rules'
-$CheckTask    = 'Etsik - Update check'
-$OldTasks     = @('loaleo PC Tool - Campus Wi-Fi', 'loaleo PC Tool - Wi-Fi rules', 'loaleo PC Tool - Update check')   # older versions and names
+$RulesTask    = 'Ipmok - Wi-Fi rules'
+$CheckTask    = 'Ipmok - Update check'
+$OldTasks     = @('Etsik - Wi-Fi rules', 'Etsik - Update check', 'loaleo PC Tool - Campus Wi-Fi', 'loaleo PC Tool - Wi-Fi rules', 'loaleo PC Tool - Update check')   # older versions and names
 $RuleKeys     = @('mute', 'volume', 'saver', 'btoff', 'bton')
 $TimesToken   = '@zeiten'                                                   # "My times" instead of a Wi-Fi
 $TimesFile    = Join-Path $env:LOCALAPPDATA 'loaleo\zeiten.ini'             # shared with Xifez (Zeiten.cs)

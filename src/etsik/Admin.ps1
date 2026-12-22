@@ -1,5 +1,5 @@
 ﻿<#
-    Etsik - admin actions (always started with an admin prompt)
+    Ipmok - admin actions (always started with an admin prompt)
     -Actions  comma-separated list, run in this order:
         install-cleanup  monthly cleanup reminder
         remove-cleanup
@@ -13,7 +13,7 @@
 param([string]$Actions = '')
 
 $AppDir      = $PSScriptRoot
-$SecureDir   = Join-Path $env:ProgramData 'Etsik'
+$SecureDir   = Join-Path $env:ProgramData 'Etsik'   # first name kept
 $SecureExe   = Join-Path $SecureDir 'etsik.exe'
 $CleanupTask = 'Etsik - Cleanup'
 $UpdateTask  = 'Etsik - App updates'
@@ -109,7 +109,7 @@ foreach ($a in ($Actions -split '[,\s]+' | Where-Object { $_ })) {
                 }
             }
             'remove-legacy' {
-                # loaleo PC Tool -> Etsik: old tasks and folder go, the date of the last cleanup moves along
+                # loaleo PC Tool -> Ipmok: old tasks and folder go, the date of the last cleanup moves along
                 $old = Join-Path $env:ProgramData 'loaleo PC Tool'
                 foreach ($n in 'loaleo PC Tool - Cleanup', 'loaleo PC Tool - App updates') { Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }
                 $last = Join-Path $old 'last-cleanup.txt'
