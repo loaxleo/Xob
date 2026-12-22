@@ -22,7 +22,8 @@ namespace XobApp
         protected override void WndProc(ref Message m)
         {
             base.WndProc(ref m);
-            if (TextLength > 0 || (m.Msg != 0x000F && m.Msg != 0x0317 && m.Msg != 0x0318)) return;
+            if (m.Msg != 0x000F && m.Msg != 0x0317 && m.Msg != 0x0318) return;
+            if (TextLength > 0) return;   // only now: asking for the length sends a message to this method
             using (Graphics g = m.Msg == 0x000F ? Graphics.FromHwnd(Handle) : Graphics.FromHdc(m.WParam))
                 TextRenderer.DrawText(g, Hint, Font, new Point(1, 0), HintColor, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         }
