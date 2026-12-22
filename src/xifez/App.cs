@@ -1321,7 +1321,7 @@ namespace XifezApp
             Key = key; Bg = C(bg); Face = C(face); FaceOn = C(faceOn); Off = C(off); Text = C(text); Muted = C(muted); Accent = C(accent); Knob = C(knob);
         }
         static Color C(string h) { return ColorTranslator.FromHtml(h); }
-        // derselbe Look auf einer Karte
+        // derselbe Look mit ruhigen Flaechen, fuer Xob
         public Palette(Palette b, Color bg, Color face, Color faceOn)
         {
             Key = b.Key; Bg = bg; Face = face; FaceOn = faceOn; Off = b.Off; Text = b.Text; Muted = b.Muted; Accent = b.Accent; Knob = b.Knob;
@@ -1355,16 +1355,15 @@ namespace XifezApp
         static int cross, calm;
         static Palette host;   // in Xob: eine Farbe fuer alles, ob Xifez wacht oder schlaeft
         public static Palette P { get { return host ?? (Guard.Awake ? Awake[cross] : Calm[calm]); } }
-        public static Color Ground = Color.Empty, Edge;   // in Xob: Fenster und Kartenrand; P gilt dort fuer die Karte
+        
 
         // Xob gibt den Look vor: "weiss", "graphit" oder eine Farbe; das Kreuz hat immer die gewaehlte Farbe. true = geaendert
-        public static bool Follow(string look, string color, Color card, Color edge)
+        public static bool Follow(string look, string color)
         {
             string was = host == null ? "" : host.Key; int old = cross;
             for (int i = 0; i < Awake.Length; i++) if (Awake[i].Key == color) cross = i;
             Palette b = look == "weiss" ? Calm[0] : look == "graphit" ? Calm[1] : Awake[cross];
-            host = new Palette(b, card, Mix(card, b.Text, 0.055f), Mix(card, b.Text, 0.09f));
-            Ground = b.Bg; Edge = edge;
+            host = new Palette(b, b.Bg, Mix(b.Bg, b.Text, 0.055f), Mix(b.Bg, b.Text, 0.09f));
             if (cross != old) Settings.Set("kreuz", Awake[cross].Key);
             return host.Key != was || cross != old;
         }
@@ -1639,14 +1638,14 @@ namespace XifezApp
 
         static int S(float v) { return Theme.S(v); }
 
-        // in Xob: links bleibt das Kreuz, rechts liegt alles andere auf einer Karte
+        // in Xob: links bleibt das Kreuz, rechts steht alles andere
         int ColX { get { return App.Embedded ? ClientSize.Width - S(323.14f) : 0; } }
         int ColW { get { return ClientSize.Width - ColX; } }
         int ColH { get { return ClientSize.Height; } }
         int Extra { get { return App.Embedded ? Math.Max(0, ColH - S(380)) : 0; } }
         static int Rad { get { return S(App.Embedded ? 4 : 12); } }
         static int CloseW { get { return S(App.Embedded ? 0 : 24); } }   // Platz fuer das x
-        bool inCard;   // gerade wird die Karte gezeichnet
+        bool inCard;   // gerade wird die rechte Seite gezeichnet
         static string T(string de) { return Tx.T(de); }
 
         // alle Texte laufen durch die Uebersetzung (Deutsch oder Englisch)
@@ -2009,13 +2008,7 @@ namespace XifezApp
             int m = S(App.Embedded ? 17 : 20), w = ColW, head = S(30), top = S(16);
             if (App.Embedded)
             {
-                g.Clear(Theme.Ground.IsEmpty ? p.Bg : Theme.Ground);
                 Hero(g);
-                using (GraphicsPath c0 = Theme.Round(new RectangleF(ColX + 0.5f, 0.5f, w - 1, ColH - 1), S(7.43f)))
-                {
-                    using (var b = new SolidBrush(p.Bg)) g.FillPath(b, c0);
-                    using (var pen = new Pen(Theme.Edge)) g.DrawPath(pen, c0);
-                }
                 g.TranslateTransform(ColX, 0);
                 inCard = true;
                 if (page == "") { HomeList(g, w); g.ResetTransform(); inCard = false; return; }
@@ -2121,17 +2114,17 @@ namespace XifezApp
             Palette p = Theme.P;
             int acts = 0;
             for (int i = 0; i < Acts.Names.Length; i++) if (Guard.ActOn(i)) acts++;
-            int n = 0, rows = 8, e = S(3), ih = ColH - 2 * e, pad = S(17);
+            int n = 0, rows = 8, e = S(3), h = S(43), y0 = S(205) - rows * h / 2, pad = S(17);   // Mitte wie Kreuz samt Text
             Action<string, string, int, Action> row = delegate(string text, string value, int on, Action act)
             {
-                int y = e + ih * n / rows, h = e + ih * (n + 1) / rows - y;
+                int y = y0 + n * h;
                 var r = new Rectangle(e, y, w - 2 * e, h);
-                if (Add("h" + text, r, act)) using (GraphicsPath q = Theme.Round(new RectangleF(r.X + 1, r.Y + S(4), r.Width - 2, r.Height - 2 * S(4)), S(4))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
-                if (n > 0) using (var pen = new Pen(Theme.Mix(p.Bg, p.Text, 0.065f))) g.DrawLine(pen, e, y, w - e - 1, y);
+                bool hv = Add("h" + text, r, act);
+                if (hv) using (GraphicsPath q = Theme.Round(new RectangleF(r.X, r.Y + S(2), r.Width - 1, r.Height - 2 * S(2)), S(4))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
                 int right = w - pad;
                 if (on >= 0) { Switch(g, right, y + h / 2, on == 1); right -= S(48); }
                 else if (!string.IsNullOrEmpty(value)) { int vw = Measure(g, value, Theme.Small, Size.Empty, Base).Width + S(2); Draw(g, value, Theme.Small, new Rectangle(right - vw, y, vw, h), p.Muted, Rgt); right -= vw + S(10); }
-                Draw(g, text, Theme.Normal, new Rectangle(pad, y, right - pad, h), p.Text, Lft);
+                Draw(g, text, Theme.Normal, new Rectangle(pad, y, right - pad, h), hv ? p.Text : Theme.Mix(p.Muted, p.Text, 0.55f), Lft);
                 n++;
             };
             row("Pomodoro", null, Guard.Pomo ? 1 : 0, Guard.TogglePomodoro);

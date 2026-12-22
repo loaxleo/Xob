@@ -4,7 +4,7 @@
 # Xob 1.3.0 | 22.12.2026 | Ipmok und Xifez nutzen das ganze Fenster
 - Links der Knopf oder das Kreuz, rechts alles andere auf einen Blick; «Mehr» braucht es nicht mehr
 - Unterseiten öffnen rechts, Knopf und Kreuz bleiben immer da
-- Schrift, Schalter und Karten sind überall gleich wie auf der Startseite
+- Schrift und Schalter sind überall gleich wie auf der Startseite
 - Ipmok zeigt freien Speicher und Akku direkt in der Liste, dazu die Autostart-Programme
 
 # Xob 1.2.1 | 22.12.2026 | Symbol in der Taskleiste

@@ -773,7 +773,7 @@ namespace XobApp
         }
 
         void LookChanged() { if (etsik != null) etsik.ThemeChanged(); SyncLook(); Invalidate(); }
-        void SyncLook() { if (XifezApp.Theme.Follow(Loaleo.Theme.XifezLook, Loaleo.Theme.XifezColor, Loaleo.Theme.P.Bg, Loaleo.Theme.EdgeOf(Loaleo.Theme.Ground)) && xifez != null) xifez.LookChanged(); }
+        void SyncLook() { if (XifezApp.Theme.Follow(Loaleo.Theme.XifezLook, Loaleo.Theme.XifezColor) && xifez != null) xifez.LookChanged(); }
         void ToggleLook() { Loaleo.Theme.ToggleNeutral(); LookChanged(); }
 
         // flat switch as in Windows 11
@@ -1109,7 +1109,7 @@ namespace XobApp
                 foreach (bool wake in new[] { true, false })
                 {
                     XifezApp.Guard.Awake = wake;
-                    ok("eine Farbe ueberall: " + look + (wake ? ", wach" : ", schlaeft"), XifezApp.Theme.Ground.ToArgb() == Pal.Now().Bg.ToArgb() && Loaleo.Theme.Ground.Bg.ToArgb() == Pal.Now().Bg.ToArgb() && XifezApp.Theme.P.Bg.ToArgb() == Pal.Now().Card.ToArgb() && Loaleo.Theme.P.Bg.ToArgb() == Pal.Now().Card.ToArgb() && Active("xifez") == wake);
+                    ok("eine Farbe ueberall: " + look + (wake ? ", wach" : ", schlaeft"), Loaleo.Theme.Ground.Bg.ToArgb() == Pal.Now().Bg.ToArgb() && XifezApp.Theme.P.Bg.ToArgb() == Pal.Now().Bg.ToArgb() && Loaleo.Theme.P.Bg.ToArgb() == Pal.Now().Bg.ToArgb() && Active("xifez") == wake);
                 }
             }
             ok("Palette ist zuerst aus", !Settings.On("palette"));
@@ -1163,7 +1163,7 @@ namespace XobApp
             string[] names = { null, "Zeiten", "Wo", "Wie streng", "Animationen", "Seiten", "Browser" };
             for (int n = 1; n < names.Length; n++)
             {
-                ClickOn(xifez, S(316 + 60), S(464) * (2 * n + 1) / 16);
+                ClickOn(xifez, S(316 + 60), S((205 - 4 * 43 + 43 * n + 21) * Xob.Zoom));
                 ok("Xifez, Klick auf " + names[n] + ": " + xifez.Page, xifez.Page == names[n]);
                 ClickOn(xifez, S(316 + 40), S(34));
                 ok("   zurueck: " + xifez.Page, xifez.Page == "");

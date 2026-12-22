@@ -1016,15 +1016,14 @@ namespace Loaleo
         public static Color Led { get { return P.Accent; } }
 
         public static Palette P = All["himmel"];
-        // in Xob: Ground is the window, P the same look on a card (as on Xob's start page)
+        // in Xob: the lists lie straight on the window, without a card, so that the button stays the main thing
         public static Palette Ground = All["himmel"];
-        static void Apply(string key) { Ground = All[key]; P = App.Embedded ? OnCard(Ground) : Ground; }
+        static void Apply(string key) { Ground = All[key]; P = App.Embedded ? Flat(Ground) : Ground; }
         public static Color CardOf(Palette b) { return b.Key == "graphit" ? Mix(b.Bg, Color.White, 0.035f) : Mix(b.Face, Color.White, b.Key == "weiss" ? 0.7f : 0.22f); }
         public static Color EdgeOf(Palette b) { return Mix(b.Bg, b.Text, b.Key == "graphit" ? 0.08f : 0.1f); }
-        public static Color LineOf(Color card, Color text) { return Mix(card, text, 0.065f); }
-        static Palette OnCard(Palette b)
+        static Palette Flat(Palette b)
         {
-            Color card = CardOf(b);
+            Color card = b.Bg;
             return new Palette
             {
                 Key = b.Key, Bg = card, Face = Mix(card, b.Text, 0.055f), FaceOn = Mix(card, b.Text, 0.09f), ShadowDark = b.ShadowDark, ShadowLight = b.ShadowLight, LedOff = b.LedOff,
@@ -1567,7 +1566,7 @@ namespace Loaleo
         public int Seg = -1;            // -1 none, 0 off, 1 on, 2 unknown
         public int Speaker = 0;         // 0 none, 1 sound on, 2 muted
         public bool Centered = false, Filled = false, BoldTitle = false, Plain = false;
-        public bool List = false, First = false;   // main list in Xob: edge to edge with a thin line above
+        public bool List = false;   // main list in Xob: quiet like the entries in the side bar
         bool hover, down;
 
         public Row()
@@ -1606,8 +1605,7 @@ namespace Loaleo
 
             if (List)
             {
-                if (Enabled && (hover || down)) Theme.Card(g, new RectangleF(1, Theme.S(4), Width - 2, Height - 2 * Theme.S(4)), Theme.S(4), p.Face, false);
-                if (!First) using (var pen = new Pen(Theme.LineOf(p.Bg, p.Text))) g.DrawLine(pen, 0, 0, Width, 0);
+                if (Enabled && (hover || down)) Theme.Card(g, new RectangleF(0, Theme.S(2), Width - 1, Height - 2 * Theme.S(2)), Theme.S(4), p.Face, false);
                 int li = Theme.S(14), lr = Width - li;
                 if (Seg >= 0) { var q = new Rectangle(lr - Theme.S(40), (Height - Theme.S(22)) / 2, Theme.S(40), Theme.S(22)); Theme.Switch(g, q, Seg, Enabled); lr = q.X - Theme.S(8); }
                 else if (!string.IsNullOrEmpty(RightText))
@@ -1616,7 +1614,7 @@ namespace Loaleo
                     TextRenderer.DrawText(g, RightText, Theme.Small, new Rectangle(lr - rw, 0, rw, Height), p.Muted, Theme.Right | TextFormatFlags.NoPadding);
                     lr -= rw + Theme.S(12);
                 }
-                TextRenderer.DrawText(g, Title, Theme.Normal, new Rectangle(li, 0, lr - li, Height), Enabled ? p.Text : p.Muted, Theme.Left | TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, Title, Theme.Normal, new Rectangle(li, 0, lr - li, Height), !Enabled ? p.LedOff : hover ? p.Text : Theme.Mix(p.Muted, p.Text, 0.55f), Theme.Left | TextFormatFlags.NoPadding);
                 return;
             }
 
@@ -3041,16 +3039,6 @@ namespace Loaleo
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.Clear(Theme.Ground.Bg);
-            if (App.Embedded)
-            {
-                Graphics g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var path = Theme.Round(new RectangleF(ClientSize.Width - CardW + 0.5f, 0.5f, CardW - 1, ClientSize.Height - 1), Theme.S(7.43f)))
-                {
-                    using (var b = new SolidBrush(Theme.P.Bg)) g.FillPath(b, path);
-                    using (var pen = new Pen(Theme.EdgeOf(Theme.Ground))) g.DrawPath(pen, path);
-                }
-            }
             if (!roundCorners && !App.Embedded)
                 using (var pen = new Pen(Theme.P.ShadowDark)) e.Graphics.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
         }
@@ -3439,7 +3427,7 @@ namespace Loaleo
             var rows = new List<Row>();
             Action<string, string, int, EventHandler> add = delegate(string title, string right, int seg, EventHandler act)
             {
-                var r = new Row { List = true, First = rows.Count == 0, Title = title, RightText = right, Seg = seg, Enabled = !running };
+                var r = new Row { List = true, Title = title, RightText = right, Seg = seg, Enabled = !running };
                 r.Click += act;
                 rows.Add(r);
             };
@@ -3453,11 +3441,11 @@ namespace Loaleo
             Row x = null;
             add(L.T("set.xifez"), null, Partner.On ? 1 : 0, delegate { Settings.Set("xifez", Partner.On ? "0" : "1"); x.Seg = Partner.On ? 1 : 0; x.Invalidate(); });
             x = rows[rows.Count - 1];
-            int h = body.ClientSize.Height;
+            // beside the button and its text: the middle of both is the same
+            int h = Theme.S(43), top = Theme.S(205) - page.Top - rows.Count * h / 2;
             for (int i = 0; i < rows.Count; i++)
             {
-                int top = h * i / rows.Count;
-                rows[i].SetBounds(0, top, body.ClientSize.Width, h * (i + 1) / rows.Count - top);
+                rows[i].SetBounds(0, top + i * h, body.ClientSize.Width, h);
                 body.Controls.Add(rows[i]);
             }
         }
