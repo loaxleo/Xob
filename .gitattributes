@@ -5,3 +5,4 @@
 *.txt -text
 *.ico binary
 *.png binary
+*.ttf binary

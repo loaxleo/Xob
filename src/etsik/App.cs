@@ -968,31 +968,35 @@ namespace Loaleo
 
         static readonly Dictionary<string, string> Accents = new Dictionary<string, string>
         {
-            { "himmel", "#2580C1" }, { "lavendel", "#825EB9" }, { "rose", "#C8285A" },
-            { "sand", "#BA6826" }, { "salbei", "#48823B" }, { "graphit", "#F0EEE8" }, { "weiss", "#1C1C1A" }
+            { "himmel", "#0059C9" }, { "lavendel", "#6A35D9" }, { "rose", "#C8285A" },
+            { "sand", "#A34E00" }, { "salbei", "#00720F" }, { "graphit", "#F5F5F5" }, { "weiss", "#262626" }
         };
 
+        // background, card, frame around the card, shadow, light, switch off / inactive, text, quiet text
         public static readonly Dictionary<string, Palette> All = new Dictionary<string, Palette>
         {
-            { "himmel", Make("himmel", "#BECFDC", "#C5D6E3", "#B6C8D6", "#9FB1BF", "#DCEDFA", "#98ACBB", "#1B232A", "#465867") },
-            { "lavendel", Make("lavendel", "#CFC9DB", "#D6D0E3", "#C7C2D5", "#B0ABBE", "#EDE7FA", "#ACA5BA", "#242029", "#5A5165") },
-            { "rose", Make("rose", "#DDC6C8", "#E4CDCF", "#D6BEC1", "#BFA7AA", "#FBE4E6", "#BBA2A4", "#2A1E1F", "#674E4F") },
-            { "sand", Make("sand", "#D7CABA", "#DED1C1", "#D0C3B2", "#B9AC9B", "#F5E8D8", "#B4A794", "#262118", "#605440") },
-            { "salbei", Make("salbei", "#C7D0BE", "#CED7C5", "#C0C9B6", "#A9B29F", "#E5EEDC", "#A3AD99", "#1E241B", "#4E5A47") },
-            { "graphit", Make("graphit", "#26272A", "#2C2D31", "#232427", "#18191B", "#36383D", "#45474D", "#F0EEE8", "#9A9890") },
-            { "weiss", Make("weiss", "#F1F1EE", "#F8F8F6", "#ECECE8", "#D2D2CD", "#FFFFFF", "#CBCBC5", "#1C1C1A", "#62625D") },
+            { "himmel", Make("himmel", "#C5D6E3", "#DBE6EE", "#B8CBD9", "#9FB1BF", "#FFFFFF", "#9EABB6", "#1B232A", "#415261") },
+            { "lavendel", Make("lavendel", "#D6D0E3", "#E6E2EE", "#CAC3D9", "#B0ABBE", "#FFFFFF", "#ABA6B6", "#242029", "#544B5F") },
+            { "rose", Make("rose", "#E4CDCF", "#F0E2E3", "#D9BFC2", "#BFA7AA", "#FFFFFF", "#B6A4A6", "#2A1E1F", "#614849") },
+            { "sand", Make("sand", "#DED1C1", "#EBE3D8", "#D2C3B0", "#B9AC9B", "#FFFFFF", "#B2A79A", "#262118", "#5A4F3C") },
+            { "salbei", Make("salbei", "#CED7C5", "#E0E6DA", "#C0CBB6", "#A9B29F", "#FFFFFF", "#A5AC9E", "#1E241B", "#485441") },
+            { "graphit", Make("graphit", "#161616", "#1E1E1E", "#232323", "#0A0A0A", "#2C2C2C", "#4A4A4A", "#F5F5F5", "#A3A3A3") },
+            { "weiss", Make("weiss", "#FAFAFA", "#FFFFFF", "#F1F1F1", "#D4D4D4", "#FFFFFF", "#D4D4D4", "#262626", "#686868") },
         };
 
         public static readonly string[] Colors = { "himmel", "lavendel", "rose", "sand", "salbei" };
         // the light on the button, the scale, switches: one accent per look
         public static Color Led { get { return P.Accent; } }
+        // the chosen colour for "on" (button, week), also on white and graphite; set by Xob, always clear against the background
+        public static Color State = Color.Empty;
+        public static Color On { get { return State.IsEmpty ? P.Accent : State; } }
 
         public static Palette P = All["himmel"];
         // in Xob: the lists lie straight on the window, without a card, so that the button stays the main thing
         public static Palette Ground = All["himmel"];
         static void Apply(string key) { Ground = All[key]; P = App.Embedded ? Flat(Ground) : Ground; }
-        public static Color CardOf(Palette b) { return b.Key == "graphit" ? Mix(b.Bg, Color.White, 0.035f) : Mix(b.Face, Color.White, b.Key == "weiss" ? 0.7f : 0.22f); }
-        public static Color EdgeOf(Palette b) { return Mix(b.Bg, b.Text, b.Key == "graphit" ? 0.08f : 0.1f); }
+        public static Color CardOf(Palette b) { return b.Face; }
+        public static Color EdgeOf(Palette b) { return Mix(b.Face, b.Text, b.Key == "graphit" ? 0.08f : 0.09f); }
         static Palette Flat(Palette b)
         {
             Color card = b.Bg;
@@ -1108,14 +1112,12 @@ namespace Loaleo
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if (App.Embedded)
             {
-                // the same flat switch as everywhere in Xob
-                float fh = r.Height * 20 / 24f, fw = fh * 2;
+                // the same switch as everywhere in Xob
+                float fh = r.Height * 20 / 24f, fw = fh * 1.7f, n = fh * 0.8f;
                 var f = new RectangleF(r.Right - fw, r.Y + (r.Height - fh) / 2f, fw, fh);
-                Color quiet = Mix(P.Muted, P.Text, 0.55f);
-                if (state == 1) using (var path = Round(f, fh / 2)) using (var b = new SolidBrush(enabled ? Led : P.LedOff)) g.FillPath(b, path);
-                else using (var path = Round(new RectangleF(f.X + 0.5f, f.Y + 0.5f, f.Width - 1, f.Height - 1), (fh - 1) / 2)) using (var pen = new Pen(P.Muted)) g.DrawPath(pen, path);
-                float n = fh * (state == 1 ? 0.6f : 0.5f);
-                using (var b = new SolidBrush(state == 1 ? (Neutral ? Ground.Bg : Color.White) : enabled ? quiet : P.LedOff)) g.FillEllipse(b, state == 1 ? f.Right - fh * 0.2f - n : state == 0 ? f.X + fh * 0.25f : f.X + (fw - n) / 2, f.Y + (fh - n) / 2, n, n);
+                Color tr = state == 1 ? Led : P.LedOff;
+                using (var path = Round(f, fh / 2)) using (var b = new SolidBrush(enabled ? tr : Mix(tr, P.Bg, 0.5f))) g.FillPath(b, path);
+                using (var b = new SolidBrush(IsDark ? Ground.Bg : Color.White)) g.FillEllipse(b, state == 1 ? f.Right - fh * 0.1f - n : state == 0 ? f.X + fh * 0.1f : f.X + (fw - n) / 2, f.Y + (fh - n) / 2, n, n);
                 g.SmoothingMode = old;
                 return;
             }
@@ -1138,12 +1140,12 @@ namespace Loaleo
 
         // in pixels times the Windows scale, like Xifez: text and layout always grow together
         public static Font Normal, Bold, Small, SmallBold, Title, Big;
-        static Font Px(string name, float px) { return new Font(name, px * Scale, GraphicsUnit.Pixel); }
+        static Font Px(string kind, float px) { return LoaleoZeiten.Schrift.Make(kind, px * Scale); }
         public static void MakeFonts()
         {
-            Normal = Px("Segoe UI", 13); Bold = Px("Segoe UI Semibold", 13);
-            Small = Px("Segoe UI", 11); SmallBold = Px("Segoe UI Semibold", 11);
-            Title = Px("Segoe UI Semibold", 15); Big = Px("Segoe UI Light", 35);
+            Normal = Px(App.Embedded ? "Mittel" : "Text", 13); Bold = Px("Halbfett", 13);
+            Small = Px("Text", 11.3f); SmallBold = Px("Halbfett", 11.3f);
+            Title = Px("Halbfett", 15); Big = Px("Titel", 34);
         }
 
         public static void Load()
@@ -1538,7 +1540,8 @@ namespace Loaleo
         public int Seg = -1;            // -1 none, 0 off, 1 on, 2 unknown
         public int Speaker = 0;         // 0 none, 1 sound on, 2 muted
         public bool Centered = false, Filled = false, BoldTitle = false, Plain = false;
-        public bool List = false;   // main list in Xob: quiet like the entries in the side bar
+        public bool List = false;   // main list in Xob
+        public bool Opens = false;  // arrow at the right: opens a page
         bool hover, down;
 
         public Row()
@@ -1577,8 +1580,16 @@ namespace Loaleo
 
             if (List)
             {
-                if (Enabled && (hover || down)) Theme.Card(g, new RectangleF(0, Theme.S(2), Width - 1, Height - 2 * Theme.S(2)), Theme.S(4), p.Face, false);
+                if (Enabled && (hover || down)) Theme.Card(g, new RectangleF(0, Theme.S(1), Width - 1, Height - 2 * Theme.S(1)), Theme.S(9), down ? p.FaceOn : p.Face, false);
                 int li = Theme.S(14), lr = Width - li;
+                if (Opens)
+                {
+                    float ax = lr - Theme.S(3), ay = Height / 2f, ad = Theme.S(4);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    using (var pen = new Pen(Enabled ? p.Muted : p.LedOff, 1.4f * Theme.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { new PointF(ax - ad, ay - ad), new PointF(ax, ay), new PointF(ax - ad, ay + ad) });
+                    g.SmoothingMode = SmoothingMode.Default;
+                    lr -= Theme.S(17);
+                }
                 if (Seg >= 0) { var q = new Rectangle(lr - Theme.S(40), (Height - Theme.S(22)) / 2, Theme.S(40), Theme.S(22)); Theme.Switch(g, q, Seg, Enabled); lr = q.X - Theme.S(8); }
                 else if (!string.IsNullOrEmpty(RightText))
                 {
@@ -1586,7 +1597,7 @@ namespace Loaleo
                     TextRenderer.DrawText(g, RightText, Theme.Small, new Rectangle(lr - rw, 0, rw, Height), p.Muted, Theme.Right | TextFormatFlags.NoPadding);
                     lr -= rw + Theme.S(12);
                 }
-                TextRenderer.DrawText(g, Title, Theme.Normal, new Rectangle(li, 0, lr - li, Height), !Enabled ? p.LedOff : hover ? p.Text : Theme.Mix(p.Muted, p.Text, 0.55f), Theme.Left | TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, Title, Theme.Normal, new Rectangle(li, 0, lr - li, Height), Enabled ? p.Text : p.Muted, Theme.Left | TextFormatFlags.NoPadding);
                 return;
             }
 
@@ -1594,7 +1605,7 @@ namespace Loaleo
             int sh = Theme.S(3);
             var card = new RectangleF(Theme.S(1), Theme.S(1), Width - sh - Theme.S(1), Height - sh - Theme.S(1));
             if (down && Enabled) card.Offset(Theme.S(1), Theme.S(1));
-            float rad = Theme.S(App.Embedded ? 4 : 12);
+            float rad = Theme.S(App.Embedded ? 9 : 12);
             if (Filled)
             {
                 Color face = down ? p.FaceOn : hover ? Theme.Mix(p.Face, p.ShadowLight, 0.45f) : p.Face;
@@ -1948,6 +1959,16 @@ namespace Loaleo
             Color c = !Enabled ? p.LedOff : Primary ? (hover || down ? Theme.Mix(Theme.Led, p.Text, 0.35f) : Theme.Led) : (hover || down ? p.Text : p.Muted);
             Rectangle r = ClientRectangle;
             if (down && Enabled) r.Offset(0, Theme.S(1));
+            if (App.Embedded && Primary)
+            {
+                // in Xob: a filled button, only as wide as its text needs
+                int bw = Math.Min(Width - 1, TextRenderer.MeasureText(Text, Theme.Bold).Width + Theme.S(26)), bh = Theme.S(33);
+                var br = new RectangleF((Width - bw) / 2, r.Y + (Height - bh) / 2, bw, bh);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var path = Theme.Round(br, Theme.S(9))) using (var b = new SolidBrush(!Enabled ? p.LedOff : hover ? Theme.Mix(Theme.Led, p.Bg, 0.14f) : Theme.Led)) g.FillPath(b, path);
+                g.SmoothingMode = SmoothingMode.Default;
+                c = Theme.IsDark ? Theme.Ground.Bg : Color.White;
+            }
             TextRenderer.DrawText(g, Text, Theme.Bold, r, c, Theme.Center);
             if (Focused && ShowFocusCues)
             {
@@ -2063,76 +2084,77 @@ namespace Loaleo
             MouseUp += delegate { down = false; Invalidate(); };
         }
 
-        static Color Mix(Color a, Color b, float t)
-        {
-            return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
-        }
+        // the button is a drawing: thin lines, a hand, and a hatched part while something is on.
+        // off: hand at the top. Focus: hand turned, part up to it hatched. A job: the part grows with it.
+        float shown;                      // where the hand is now, in degrees
+        System.Windows.Forms.Timer turn;
+        public static bool Still;         // pictures: no movement
+        float Goal { get { return Progress >= 0 ? 360 * Math.Min(1f, Progress) : On && Available ? 75 : 0; } }
 
-        // soft round shadow / glow
-        static void Blob(Graphics g, float cx, float cy, float r, float blur, Color c, int alpha)
+        void Move0()
         {
-            using (var path = new GraphicsPath())
+            float goal = Goal;
+            if (Math.Abs(goal - shown) < 0.5f || Still || !Visible || !SystemInformation.UIEffectsEnabled || Progress >= 0) { shown = goal; if (turn != null) turn.Stop(); return; }
+            if (turn == null)
             {
-                path.AddEllipse(cx - r - blur, cy - r - blur, 2 * (r + blur), 2 * (r + blur));
-                using (var b = new PathGradientBrush(path))
-                {
-                    b.CenterPoint = new PointF(cx, cy);
-                    b.CenterColor = Color.FromArgb(alpha, c);
-                    b.SurroundColors = new[] { Color.FromArgb(0, c) };
-                    float f = r / (r + blur);
-                    b.FocusScales = new PointF(f, f);
-                    g.FillPath(b, path);
-                }
+                turn = new System.Windows.Forms.Timer { Interval = 15 };
+                turn.Tick += delegate { shown += (Goal - shown) * 0.28f; if (Math.Abs(Goal - shown) < 0.5f) { shown = Goal; turn.Stop(); } Invalidate(); };
             }
+            if (!turn.Enabled) turn.Start();
         }
+        protected override void Dispose(bool disposing) { if (disposing && turn != null) turn.Dispose(); base.Dispose(disposing); }
 
+        bool painted;
         protected override void OnPaint(PaintEventArgs e)
         {
             Palette p = Theme.Ground;
             Graphics g = e.Graphics;
             g.Clear(p.Bg);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            float cx = Width / 2f, cy = Height / 2f;
-            float outer = Math.Min(Width, Height) / 2f - Theme.S(4);
+            if (!painted) { painted = true; shown = Goal; } else Move0();
+            float cx = Width / 2f, cy = Height / 2f, u = Math.Min(Width, Height) / 264f;
+            float r = 90 * u, ticks = 110 * u;
+            if (down && Available) r -= 1.5f * u;
+            Color line = Available ? p.Text : p.Muted, mark = Available ? Theme.On : p.Muted;
 
-            // scale: 24 ticks, longer every quarter; while a job runs they light up
-            int lit = Progress >= 0 ? (int)Math.Round(24 * Math.Min(1f, Progress)) : 0;
+            // centre lines, dashed
+            using (var pen = new Pen(Theme.Mix(p.Bg, p.Muted, 0.5f), Math.Max(1f, u)) { DashPattern = new[] { 5f, 4f } })
+            {
+                g.DrawLine(pen, cx, cy - 126 * u, cx, cy + 126 * u);
+                g.DrawLine(pen, cx - 126 * u, cy, cx + 126 * u, cy);
+            }
+            // 24 marks; while searching a short run of them goes round
             for (int i = 0; i < 24; i++)
             {
-                bool on = Spin >= 0 ? ((i - Spin + 24) % 24) < 3 : i < lit;
-                using (var pen = new Pen(on ? Theme.Led : p.Muted, Theme.S(on ? 3 : 2)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                bool lit = Spin >= 0 ? ((i - Spin + 24) % 24) < 3 : Progress >= 0 && i < 24 * Progress;
+                double a = i * Math.PI / 12;
+                float sx = (float)Math.Sin(a), sy = -(float)Math.Cos(a);
+                using (var pen = new Pen(lit ? mark : Theme.Mix(p.Bg, p.Text, 0.7f), (lit ? 2.4f : 1.3f) * u)) g.DrawLine(pen, cx + sx * (ticks - 4.5f * u), cy + sy * (ticks - 4.5f * u), cx + sx * (ticks + 4.5f * u), cy + sy * (ticks + 4.5f * u));
+            }
+            var box = new RectangleF(cx - r, cy - r, 2 * r, 2 * r);
+            using (var b = new SolidBrush(hover && Available ? Theme.Mix(p.Face, p.Text, 0.03f) : p.Face)) g.FillEllipse(b, box);
+            // hatched part, 45 degrees
+            if (shown > 0.5f)
+                using (var part = new GraphicsPath())
                 {
-                    double a = i * Math.PI / 12;
-                    float len = (i % 6 == 0 ? Theme.S(14) : Theme.S(7)) * outer / Theme.S(131);
-                    g.DrawLine(pen, cx + (float)Math.Sin(a) * outer, cy - (float)Math.Cos(a) * outer,
-                                    cx + (float)Math.Sin(a) * (outer - len), cy - (float)Math.Cos(a) * (outer - len));
+                    part.AddPie(box.X, box.Y, box.Width, box.Height, -90, Math.Min(359.9f, shown));
+                    GraphicsState keep = g.Save();
+                    g.SetClip(part, CombineMode.Intersect);
+                    using (var pen = new Pen(mark, 1.6f * u)) for (float x = -2 * r; x < 2 * r; x += 9.9f * u) g.DrawLine(pen, cx + x, cy + r, cx + x + 2 * r, cy - r);
+                    g.Restore(keep);
                 }
-            }
-
-            float k = outer / Theme.S(131);
-            float r = outer * 0.735f;
-            float off = Theme.S(10) * k, blur = Theme.S(22) * k;
-            bool pressed = (On || down) && Available;
-            if (!pressed)
+            using (var pen = new Pen(line, 1.5f * u)) g.DrawEllipse(pen, box);
+            // hand
             {
-                Blob(g, cx + off, cy + off, r, blur, p.ShadowDark, 255);
-                Blob(g, cx - off, cy - off, r, blur, p.ShadowLight, 255);
-                Color face = hover && Available ? Mix(p.Face, p.ShadowLight, 0.35f) : p.Face;
-                using (var b = new SolidBrush(face)) g.FillEllipse(b, cx - r, cy - r, 2 * r, 2 * r);
+                double a = shown * Math.PI / 180;
+                float hx = cx + (float)Math.Sin(a) * r, hy = cy - (float)Math.Cos(a) * r, k = 6 * u, c0 = 5 * u;
+                Color hc = shown > 0.5f ? mark : line;
+                using (var pen = new Pen(hc, 2.5f * u)) g.DrawLine(pen, cx, cy, hx, hy);
+                using (var b = new SolidBrush(p.Bg)) g.FillEllipse(b, hx - k - 2 * u, hy - k - 2 * u, 2 * (k + 2 * u), 2 * (k + 2 * u));
+                using (var b = new SolidBrush(hc)) g.FillEllipse(b, hx - k, hy - k, 2 * k, 2 * k);
+                using (var b = new SolidBrush(p.Bg)) g.FillEllipse(b, cx - c0, cy - c0, 2 * c0, 2 * c0);
+                using (var pen = new Pen(line, 1.5f * u)) g.DrawEllipse(pen, cx - c0, cy - c0, 2 * c0, 2 * c0);
             }
-            else
-            {
-                // pressed in: dark at the top left, light at the bottom right, soft towards the middle
-                var rect = new RectangleF(cx - r, cy - r, 2 * r, 2 * r);
-                using (var lg = new LinearGradientBrush(rect, p.ShadowDark, p.ShadowLight, 45f))
-                    g.FillEllipse(lg, rect);
-                Blob(g, cx + Theme.S(2), cy + Theme.S(2), r - Theme.S(16), Theme.S(14), p.FaceOn, 255);
-            }
-
-            float led = Theme.S(8);
-            Color ledColor = On && Available ? Theme.Led : p.LedOff;
-            if (On && Available && Theme.IsDark) Blob(g, cx, cy, led, Theme.S(12), Theme.Led, 140);
-            using (var b = new SolidBrush(ledColor)) g.FillEllipse(b, cx - led, cy - led, 2 * led, 2 * led);
         }
     }
 
@@ -2505,7 +2527,7 @@ namespace Loaleo
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
             string[] names = L.T("times.days").Split(',');
             int today = ((int)DateTime.Today.DayOfWeek + 6) % 7;
-            Color track = Theme.Mix(p.Bg, p.LedOff, 0.6f);
+            Color track = Theme.Ground.FaceOn;
             for (int d = 0; d < 7; d++)
             {
                 float x = r.X + d * cw;
@@ -2520,7 +2542,7 @@ namespace Loaleo
                     int end = i;
                     while (end + 1 < 48 && (Dragged(d, end + 1) ? paint : s[end + 1])) end++;
                     using (GraphicsPath q = Theme.Round(new RectangleF(col.X, r.Y + (i - First) * c + 0.5f, col.Width, (end - i + 1) * c - 1), Theme.S(5)))
-                    using (var b = new SolidBrush(Theme.Led)) g.FillPath(b, q);
+                    using (var b = new SolidBrush(Theme.On)) g.FillPath(b, q);
                     i = end;
                 }
             }
@@ -2867,7 +2889,7 @@ namespace Loaleo
             headLink.Visible = false;
             headLink.Click += delegate { ShowMessage(null); ShowView("calendar"); };
             header.Controls.Add(headLink);
-            backLink.TextFont = Theme.SmallBold;
+            backLink.TextFont = App.Embedded ? Theme.Bold : Theme.SmallBold;
             backLink.Muted = true;   // like Xifez: quiet, text colour on hover
             backLink.Left0 = true;
             backLink.Click += delegate { if (backAction != null) backAction(this, EventArgs.Empty); };
@@ -3126,7 +3148,7 @@ namespace Loaleo
         void LayoutHeader()
         {
             int h = header.Height, b = App.Embedded ? 0 : Theme.S(26), hx = HeadInset;   // b: room for the x
-            int bw = TextRenderer.MeasureText(backLink.Text ?? "", Theme.SmallBold).Width + Theme.S(10);
+            int bw = TextRenderer.MeasureText(backLink.Text ?? "", backLink.TextFont).Width + Theme.S(10);
             backLink.SetBounds(hx - Theme.S(2), 0, bw, h);
             int vw = TextRenderer.MeasureText(versionLink.Text, versionLink.TextFont).Width + Theme.S(8);
             int left = backLink.Visible ? backLink.Right + Theme.S(8) : hx + Theme.S(90);   // never over the title or the switches
@@ -3405,10 +3427,10 @@ namespace Loaleo
             int w = hero.Width, dy = Theme.S(155);   // middle of the button = middle of the cross in Xifez
             dial = new Dial();
             dial.Click += delegate { ToggleFocus(); };
-            dial.SetBounds((w - Theme.S(214)) / 2, dy - Theme.S(107), Theme.S(214), Theme.S(214));
+            dial.SetBounds((w - Theme.S(232)) / 2, dy - Theme.S(116), Theme.S(232), Theme.S(232));
             focusLabel = new Caption(false);
             focusLabel.TextFont = Theme.Title;
-            focusLabel.SetBounds(0, dy + Theme.S(105) + Theme.S(4), w, Theme.S(26));
+            focusLabel.SetBounds(0, dy + Theme.S(117), w, Theme.S(26));
             heroHint = hint ?? (Hotkey.Installed ? Hotkey.Text : "");
             heroSub = new Caption(false);
             heroSub.Muted = true;
@@ -3450,7 +3472,7 @@ namespace Loaleo
             var rows = new List<Row>();
             Action<string, string, int, EventHandler> add = delegate(string title, string right, int seg, EventHandler act)
             {
-                var r = new Row { List = true, Title = title, RightText = right, Seg = seg, Enabled = !running };
+                var r = new Row { List = true, Title = title, RightText = right, Seg = seg, Opens = seg < 0 && (title != L.T("link.cleanup")), Enabled = !running };
                 r.Click += act;
                 rows.Add(r);
             };

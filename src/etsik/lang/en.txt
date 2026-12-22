@@ -3,9 +3,9 @@
 
 # --- App: general
 back=Back
-caption.settings=MORE
-caption.auto=AUTOMATION
-caption.rules=WI-FI RULES
+caption.settings=More
+caption.auto=Automation
+caption.rules=Wi-Fi rules
 
 # --- App: main view
 focus.nodevice=No audio device found
@@ -186,7 +186,7 @@ bat.charging={0} % · charging
 bat.plugged={0} % · plugged in
 bat.left={0} % · {1} left
 bat.time={0} h {1} min
-caption.battery=BATTERY
+caption.battery=Battery
 bat.charge=Charge
 bat.health=Health
 bat.health.val={0} % ({1} of {2} Wh)
@@ -198,7 +198,7 @@ bat.loading=Reading the battery report …
 bat.nohistory=No history yet – it grows over time.
 bat.report=Full report
 msg.bat.report=Creating report …
-caption.startup=STARTUP
+caption.startup=Startup
 startup.page={0} / {1}
 startup.none=No programs start with Windows.
 startup.all=All accounts · admin approval
@@ -216,9 +216,9 @@ tip.mode=White / graphite (T)
 tip.color=Change colour (F)
 tip.close=Close (Esc)
 tip.update=Check for updates
-job.title.check=PC CHECK
-job.title.cleanup=CLEAN UP C:
-job.title.updates=APP UPDATES
+job.title.check=PC check
+job.title.cleanup=Clean up C:
+job.title.updates=App updates
 job.waiting=Waiting for admin approval …
 job.starting=Starting …
 job.step=Step {0} of {1}
@@ -232,7 +232,7 @@ job.error=Didn't work
 job.cleanup.freed={0} GB freed
 job.cleanup.nothing=Already clean
 job.cleanup.free=C: now has {0} GB free
-job.large=LARGE FILES
+job.large=Large files
 job.check.ok=All good
 job.check.issues=things to look at
 job.check.one=thing to look at
@@ -276,8 +276,8 @@ msg.update.offline.short=No connection
 
 # --- App: times (shared with Xifez)
 set.times=Times
-caption.times=TIMES
-caption.calendar=CALENDAR
+caption.times=Times
+caption.calendar=Calendar
 times.days=Mo,Tu,We,Th,Fr,Sa,Su
 times.drag=Drag = time, drag again = free
 times.from=This week from {0}
@@ -316,7 +316,7 @@ set.xifez=Focus wakes Xifez
 set.xifez.ad=Also by loaleo: Xifez, against distraction ›
 times.type=Type in
 times.reset=Reset
-caption.type=TYPE IN TIMES
+caption.type=Type in times
 type.from=From, e.g. 08:15
 type.till=Until, e.g. 12:00
 type.add=Add
@@ -328,7 +328,7 @@ main.free={0} GB free
 main.battery=Battery
 main.startup=Startup apps
 link.hogs=Space hogs
-caption.hogs=SPACE HOGS
+caption.hogs=Space hogs
 hog.searching=Searching …
 hog.gb={0} GB
 hog.open=Open folder

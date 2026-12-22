@@ -1,6 +1,13 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.5.0 | 23.12.2026 | Neuer Look
+- Neue Oberfläche im Stil von coss: ruhige Karten mit Rahmen, feine Linien, klare Schalter
+- Neue Schriften: Inter für Text, Cal Sans für Titel; sie gehören nur zu Xob und werden nicht in Windows installiert
+- Der Knopf von Ipmok ist eine Zeichnung: Bei Fokus dreht sich der Zeiger, beim Aufräumen wächst das Feld mit
+- Das Kürzel der Befehlspalette steht direkt im Suchfeld, der Akkustand neben Ipmok
+- Graphit ist dunkler, Weiß heller
+
 # Xob 1.4.0 | 22.12.2026 | Grauer Würfel, ein Schalter für Fokus und Xifez, viele Korrekturen
 - Neues Symbol: der Würfel ist grau und damit auf hellem und dunklem Grund gut zu sehen
 - Tastenkürzel stehen nur noch unter Einstellungen, Updates nur noch in Xob

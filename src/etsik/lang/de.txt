@@ -3,9 +3,9 @@
 
 # --- App: allgemein
 back=Zurück
-caption.settings=MEHR
-caption.auto=AUTOMATIK
-caption.rules=WLAN-REGELN
+caption.settings=Mehr
+caption.auto=Automatik
+caption.rules=WLAN-Regeln
 
 # --- App: Hauptansicht
 focus.nodevice=Kein Audiogerät gefunden
@@ -186,7 +186,7 @@ bat.charging={0} % · lädt
 bat.plugged={0} % · am Netz
 bat.left={0} % · noch {1}
 bat.time={0} h {1} min
-caption.battery=AKKU
+caption.battery=Akku
 bat.charge=Ladung
 bat.health=Zustand
 bat.health.val={0} % ({1} von {2} Wh)
@@ -198,7 +198,7 @@ bat.loading=Akkubericht wird gelesen …
 bat.nohistory=Noch kein Verlauf – er wächst mit der Zeit.
 bat.report=Vollständiger Bericht
 msg.bat.report=Erstelle Bericht …
-caption.startup=AUTOSTART
+caption.startup=Autostart
 startup.page={0} / {1}
 startup.none=Keine Programme im Autostart.
 startup.all=Alle Konten · Admin-Bestätigung
@@ -216,9 +216,9 @@ tip.mode=Weiss / Graphit (T)
 tip.color=Farbe wechseln (F)
 tip.close=Schließen (Esc)
 tip.update=Nach Updates suchen
-job.title.check=PC-CHECK
-job.title.cleanup=C: AUFRÄUMEN
-job.title.updates=APP-UPDATES
+job.title.check=PC-Check
+job.title.cleanup=C: aufräumen
+job.title.updates=App-Updates
 job.waiting=Warte auf die Admin-Bestätigung …
 job.starting=Startet …
 job.step=Schritt {0} von {1}
@@ -232,7 +232,7 @@ job.error=Hat nicht geklappt
 job.cleanup.freed={0} GB frei geworden
 job.cleanup.nothing=Schon sauber
 job.cleanup.free=C: hat jetzt {0} GB frei
-job.large=GROSSE DATEIEN
+job.large=Große Dateien
 job.check.ok=Alles in Ordnung
 job.check.issues=Hinweise
 job.check.one=Hinweis
@@ -276,8 +276,8 @@ msg.update.offline.short=Keine Verbindung
 
 # --- App: Zeiten (geteilt mit Xifez)
 set.times=Zeiten
-caption.times=ZEITEN
-caption.calendar=KALENDER
+caption.times=Zeiten
+caption.calendar=Kalender
 times.days=Mo,Di,Mi,Do,Fr,Sa,So
 times.drag=Ziehen = Zeit, nochmal ziehen = frei
 times.from=Diese Woche aus {0}
@@ -316,7 +316,7 @@ set.xifez=Fokus weckt Xifez
 set.xifez.ad=Auch von loaleo: Xifez, gegen Ablenkung ›
 times.type=Eintippen
 times.reset=Zurücksetzen
-caption.type=ZEIT EINTIPPEN
+caption.type=Zeit eintippen
 type.from=Von, z. B. 08:15
 type.till=Bis, z. B. 12:00
 type.add=Hinzufügen
@@ -328,7 +328,7 @@ main.free={0} GB frei
 main.battery=Akku
 main.startup=Autostart
 link.hogs=Platzfresser
-caption.hogs=PLATZFRESSER
+caption.hogs=Platzfresser
 hog.searching=Suche …
 hog.gb={0} GB
 hog.open=Ordner öffnen

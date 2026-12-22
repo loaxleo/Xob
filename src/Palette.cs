@@ -58,12 +58,12 @@ namespace XobApp
             KeyPreview = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
             ClientSize = new Size(S(640), S(420));
-            big = new Font("Segoe UI", 16 * Shell.Scale, GraphicsUnit.Pixel);
-            normal = new Font("Segoe UI", 14 * Shell.Scale, GraphicsUnit.Pixel);
-            small = new Font("Segoe UI", 12 * Shell.Scale, GraphicsUnit.Pixel);
+            big = LoaleoZeiten.Schrift.Make("Text", 16 * Shell.Scale);
+            normal = LoaleoZeiten.Schrift.Make("Mittel", 14 * Shell.Scale);
+            small = LoaleoZeiten.Schrift.Make("Text", 12.4f * Shell.Scale);
             box.BorderStyle = BorderStyle.None;
             box.Font = big;
-            box.SetBounds(S(54), (S(56) - box.PreferredHeight) / 2, S(566), box.PreferredHeight);
+            box.SetBounds(S(48), (S(52) - box.PreferredHeight) / 2, S(570), box.PreferredHeight);
             box.TextChanged += delegate { if (box.TextLength < 2) box.Invalidate(); Filter(); };
             Controls.Add(box);
             Deactivate += delegate { Hide(); };
@@ -79,7 +79,7 @@ namespace XobApp
         public void Open(bool front)
         {
             p = Pal.Now();
-            box.BackColor = p.Card; box.ForeColor = p.Text; box.HintColor = p.Muted;
+            box.BackColor = p.Frame; box.ForeColor = p.Text; box.HintColor = p.Muted;
             box.Hint = Tx.T("Was möchtest du tun?", "What do you want to do?");
             all = source();
             box.Text = "";
@@ -147,7 +147,7 @@ namespace XobApp
             return base.ProcessCmdKey(ref m, k);
         }
 
-        Rectangle Row(int i) { return new Rectangle(S(8), S(64) + i * S(48), ClientSize.Width - S(16), S(44)); }
+        Rectangle Row(int i) { return new Rectangle(S(10), S(58) + i * S(53), ClientSize.Width - S(20), S(51)); }
         int RowAt(Point pt) { for (int i = 0; i < Rows && first + i < hits.Count; i++) if (Row(i).Contains(pt)) return first + i; return -1; }
         protected override void OnMouseMove(MouseEventArgs e)
         {
@@ -171,27 +171,26 @@ namespace XobApp
         {
             Graphics g = e.Graphics;
             int w = ClientSize.Width, h = ClientSize.Height;
-            g.Clear(p.Card);
+            g.Clear(p.Frame);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            Art.Logo(g, "xob", new RectangleF(S(20), S(17), S(22), S(22)));
-            using (var pen = new Pen(p.Line)) g.DrawLine(pen, 0, S(56), w, S(56));
+            Art.Icon(g, "search", new RectangleF(S(18), S(17), S(18), S(18)), p.Muted);
+            Art.Card(g, new Rectangle(S(4), S(52), w - S(8), h - S(52) - S(38)), S(12), p.Card, p.Edge);
             for (int i = 0; i < Rows && first + i < hits.Count; i++)
             {
                 Command c = hits[first + i];
                 Rectangle r = Row(i);
-                if (first + i == sel) Art.Fill(g, r, S(4), p.Hover);
-                Art.Logo(g, c.Logo, new RectangleF(r.X + S(14), r.Y + S(10), S(24), S(24)));
+                if (first + i == sel) Art.Fill(g, r, S(8), p.Hover);
+                Art.Logo(g, c.Logo, new RectangleF(r.X + S(12), r.Y + S(12), S(27), S(27)));
                 int nw = TextRenderer.MeasureText(g, c.Name, normal, Size.Empty, Base).Width;
                 Text0(g, c.Name, normal, new Rectangle(r.X + S(52), r.Y, nw + S(4), r.Height), p.Text, TextFormatFlags.Left);
                 Text0(g, c.Sub, small, new Rectangle(r.X + S(62) + nw, r.Y, S(200), r.Height), p.Muted, TextFormatFlags.Left);
-                if (c.Right == "↗") Art.Icon(g, "out", new RectangleF(r.Right - S(24), r.Y + S(17), S(10), S(10)), p.Muted);
+                if (c.Right == "↗") Art.Icon(g, "out", new RectangleF(r.Right - S(24), r.Y + S(20), S(10), S(10)), p.Muted);
                 else Text0(g, c.Right ?? "", small, new Rectangle(r.Right - S(214), r.Y, S(200), r.Height), p.Muted, TextFormatFlags.Right);
             }
             if (hits.Count == 0) Text0(g, Tx.T("Nichts gefunden", "Nothing found"), normal, new Rectangle(S(22), S(64), w, S(44)), p.Muted, TextFormatFlags.Left);
-            using (var b = new SolidBrush(p.Bg)) g.FillRectangle(b, 0, h - S(40), w, S(40));
-            using (var pen = new Pen(p.Line)) g.DrawLine(pen, 0, h - S(40), w, h - S(40));
-            Text0(g, Tx.T("Eingabe öffnet · Esc schließt", "Enter opens · Esc closes"), small, new Rectangle(S(20), h - S(40), S(300), S(40)), p.Muted, TextFormatFlags.Left);
-            Text0(g, key(), small, new Rectangle(w - S(260), h - S(40), S(240), S(40)), p.Muted, TextFormatFlags.Right);
+            Text0(g, Tx.T("↑↓ wählen     Enter öffnen     Esc schließen", "↑↓ choose     Enter opens     Esc closes"), small, new Rectangle(S(18), h - S(38), S(400), S(38)), p.Muted, TextFormatFlags.Left);
+            Text0(g, key(), small, new Rectangle(w - S(258), h - S(38), S(240), S(38)), p.Muted, TextFormatFlags.Right);
         }
     }
 

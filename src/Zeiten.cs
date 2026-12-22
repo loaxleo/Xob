@@ -13,12 +13,54 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace LoaleoZeiten
 {
+    // die Schriften von Xob: Inter fuer Text, Cal Sans fuer Titel (Ordner fonts, beide SIL Open Font License).
+    // Sie werden nur fuer dieses Programm geladen und nicht in Windows installiert; fehlen sie, bleibt es bei Segoe UI.
+    public static class Schrift
+    {
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern int AddFontResourceEx(string file, uint flags, IntPtr reserved);
+        static System.Drawing.Text.PrivateFontCollection all;
+        static readonly Dictionary<string, System.Drawing.FontFamily> found = new Dictionary<string, System.Drawing.FontFamily>();
+        public static bool Own { get { Load(); return found.Count == 4; } }
+
+        static void Load()
+        {
+            if (all != null) return;
+            all = new System.Drawing.Text.PrivateFontCollection();
+            try
+            {
+                string here = AppDomain.CurrentDomain.BaseDirectory, dir = Path.Combine(here, "fonts");
+                if (!Directory.Exists(dir)) dir = Path.Combine(here, "..\\fonts");   // etsik.exe liegt einen Ordner tiefer
+                if (!Directory.Exists(dir)) return;
+                foreach (string f in new[] { "text", "mittel", "halbfett", "titel" })
+                {
+                    string file = Path.GetFullPath(Path.Combine(dir, f + ".ttf"));
+                    if (!File.Exists(file)) continue;
+                    AddFontResourceEx(file, 0x10, IntPtr.Zero);   // fuer TextRenderer (GDI)
+                    all.AddFontFile(file);                        // fuer Font (GDI+)
+                }
+                foreach (System.Drawing.FontFamily f in all.Families) found[f.Name] = f;
+            }
+            catch (Exception) { found.Clear(); }
+        }
+
+        // "Text", "Mittel", "Halbfett" oder "Titel", Groesse in Pixeln
+        public static System.Drawing.Font Make(string kind, float px)
+        {
+            Load();
+            System.Drawing.FontFamily f;
+            if (found.TryGetValue(kind == "Titel" ? "Xob Titel" : kind == "Text" ? "Xob Text" : "Xob Text " + kind, out f))
+                try { return new System.Drawing.Font(f, px, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Pixel); } catch (Exception) { }
+            return new System.Drawing.Font(kind == "Text" || kind == "Mittel" ? "Segoe UI" : "Segoe UI Semibold", px, System.Drawing.GraphicsUnit.Pixel);
+        }
+    }
+
     // eine Einstellungsdatei (name=wert), in die mehrere Programme schreiben duerfen (xob.exe und etsik.exe):
     // vor dem Schreiben neu lesen, nie gleichzeitig, und die Datei erst ersetzen, wenn die neue fertig ist
     public class IniFile

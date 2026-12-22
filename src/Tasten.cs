@@ -347,30 +347,37 @@ namespace XobApp
         }
 
         // the list of shortcuts: a click on a row changes it
-        void KeysCard(Graphics g, Pal p, Rectangle r)
+        void KeysCard(Graphics g, Pal p, int x, int top, int width)
         {
-            Art.Card(g, r, S(8), p.Card, p.Edge);
-            int rh = S(44), y = r.Y + S(2), n = 0, pad = S(16);
+            int rh = S(50), n = 0, pad = S(16), count = 0;
+            foreach (string s in Shortcuts.Ids) if (Shortcuts.Active(s) || s == "palette") count++;
+            const TextFormatFlags wrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            string note = keyNote ?? Tx.T("Zum Ändern anklicken.", "Click to change.");
+            int nh = TextRenderer.MeasureText(g, note, small, new Size(width - 2 * pad, 1000), wrap).Height;
+            var frame = new Rectangle(x, top, width, S(HeadH) + count * rh + nh + S(20));
+            Rectangle r = Art.Frame(g, p, frame, S(HeadH), nh + S(20));
+            FrameTitle(g, p, Tx.T("Tastenkürzel", "Shortcuts"), frame);
+            TextRenderer.DrawText(g, note, small, new Rectangle(x + pad, r.Bottom + S(9), width - 2 * pad, nh + S(4)), keyBad && keyNote != null ? p.On : p.Muted, wrap);
+            int y = r.Y;
             foreach (string s in Shortcuts.Ids)
             {
                 string id = s;
                 bool active = Shortcuts.Active(id);
                 if (!active && id != "palette") continue;
-                var row = new Rectangle(r.X + S(4), y, r.Width - S(8), rh);
+                var row = new Rectangle(r.X, y, r.Width, rh);
                 bool hv = Add("k-" + id, row, delegate
                 {
                     if (id == "palette" && !Settings.On("palette")) TurnPalette(true);
                     else if (rec == id) { keyNote = null; StopRec(); }
                     else StartRec(id);
                 });
-                if (n++ > 0) using (var pen = new Pen(p.Line)) g.DrawLine(pen, r.X + 1, y, r.Right - 2, y);
-                if (hv && rec != id) Art.Fill(g, Rectangle.Inflate(row, 0, -S(3)), S(4), p.Hover);
-                int right = r.Right - pad;
+                if (hv && rec != id) RowHover(g, p, row);
+                if (n++ > 0) RowLine(g, p, r, y);
+                int right = r.Right - S(12);
                 if (rec == id)
                 {
-                    var f = new Rectangle(right - S(136), y + S(8), S(136), rh - S(16));
-                    Art.Card(g, f, S(4), p.Bg, p.Edge);
-                    using (var b = new SolidBrush(p.Accent)) g.FillRectangle(b, f.X + S(3), f.Bottom - S(2), f.Width - S(6), S(2));
+                    var f = new Rectangle(right - S(140), y + S(9), S(140), rh - S(18));
+                    Art.Card(g, f, S(8), p.Bg, p.On);
                     string t = recNow == null ? "" : recNow.Text + "+";
                     Draw(g, t, small, new Rectangle(f.X + S(10), f.Y, f.Width - S(20), f.Height), p.Text, Lft);
                     if (t == "") using (var pen = new Pen(p.Text)) g.DrawLine(pen, f.X + S(10), f.Y + S(7), f.X + S(10), f.Bottom - S(7));
@@ -382,23 +389,12 @@ namespace XobApp
                     if (c == null) { string none = active ? Tx.T("keines", "none") : Tx.T("aus", "off"); Draw(g, none, small, new Rectangle(right - S(80), y, S(80), rh), p.Muted, Rgt); right -= S(60); }
                     else
                     {
-                        string[] parts = c.Parts();
-                        for (int i = parts.Length - 1; i >= 0; i--)
-                        {
-                            int kw = Math.Max(S(20), Width0(g, parts[i], tiny) + S(12));
-                            var k = new Rectangle(right - kw, y + (rh - S(20)) / 2, kw, S(20));
-                            Art.Card(g, k, S(4), p.Card, p.Key0);
-                            Draw(g, parts[i], tiny, k, p.Text, Mid);
-                            right -= kw + S(4);
-                        }
+                        right = Keys0(g, p, c.Parts(), right, y, rh, 24, p.Text);
                     }
                 }
-                Draw(g, Shortcuts.Name(id), normal, new Rectangle(r.X + pad, y, right - r.X - pad - S(8), rh), rec == id ? p.Text : p.Soft, Lft);
+                Draw(g, Shortcuts.Name(id), normal, new Rectangle(r.X + pad, y, right - r.X - pad - S(8), rh), p.Text, Lft);
                 y += rh;
             }
-            using (var pen = new Pen(p.Line)) g.DrawLine(pen, r.X + 1, y, r.Right - 2, y);
-            string note = keyNote ?? Tx.T("Zum Ändern anklicken.", "Click to change.");
-            TextRenderer.DrawText(g, note, small, new Rectangle(r.X + pad, y + S(8), r.Width - 2 * pad, r.Bottom - y - S(10)), keyBad && keyNote != null ? p.Accent : p.Muted, TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
     }
 }

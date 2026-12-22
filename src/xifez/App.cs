@@ -1299,12 +1299,12 @@ namespace XifezApp
         // Fenster, wenn es wacht: sanfter Ton passend zur Kreuzfarbe, wie im loaleo PC Tool
         static readonly Palette[] Awake =
         {
-            new Palette("rot", "#DDC6C8", "#E4CDCF", "#D6BEC1", "#BFA7AA", "#2A1E1F", "#674E4F", "#C8285A", "#FFFFFF"),
-            new Palette("orange", "#D7CABA", "#DED1C1", "#D0C3B2", "#B9AC9B", "#262118", "#605440", "#BA6826", "#FFFFFF"),
+            new Palette("rot", "#E4CDCF", "#F0E2E3", "#D9BFC2", "#B6A4A6", "#2A1E1F", "#614849", "#C8285A", "#FFFFFF"),
+            new Palette("orange", "#DED1C1", "#EBE3D8", "#D2C3B0", "#B2A79A", "#262118", "#5A4F3C", "#A34E00", "#FFFFFF"),
             new Palette("gelb", "#D0CEBA", "#D7D5C1", "#C8C6B2", "#B1AF9B", "#232218", "#595641", "#877600", "#FFFFFF"),
-            new Palette("gruen", "#C7D0BE", "#CED7C5", "#C0C9B6", "#A9B29F", "#1E241B", "#4E5A47", "#48823B", "#FFFFFF"),
-            new Palette("blau", "#BECFDC", "#C5D6E3", "#B6C8D6", "#9FB1BF", "#1B232A", "#465867", "#2580C1", "#FFFFFF"),
-            new Palette("violett", "#CFC9DB", "#D6D0E3", "#C7C2D5", "#B0ABBE", "#242029", "#5A5165", "#825EB9", "#FFFFFF"),
+            new Palette("gruen", "#CED7C5", "#E0E6DA", "#C0CBB6", "#A5AC9E", "#1E241B", "#485441", "#00720F", "#FFFFFF"),
+            new Palette("blau", "#C5D6E3", "#DBE6EE", "#B8CBD9", "#9EABB6", "#1B232A", "#415261", "#0059C9", "#FFFFFF"),
+            new Palette("violett", "#D6D0E3", "#E6E2EE", "#CAC3D9", "#ABA6B6", "#242029", "#544B5F", "#6A35D9", "#FFFFFF"),
             new Palette("pink", "#D9C6D2", "#E0CDD9", "#D2BECB", "#BBA7B4", "#281E25", "#624E5C", "#AA4C93", "#FFFFFF"),
         };
         static readonly Color[] Cross =
@@ -1315,8 +1315,8 @@ namespace XifezApp
         // Fenster, wenn es schlaeft oder Freizeit ist
         static readonly Palette[] Calm =
         {
-            new Palette("weiss",   "#F1F1EE", "#F8F8F6", "#ECECE8", "#CBCBC5", "#1C1C1A", "#62625D", "#1C1C1A", "#FFFFFF"),
-            new Palette("graphit", "#26272A", "#2C2D31", "#232427", "#45474D", "#F0EEE8", "#9A9890", "#F0EEE8", "#26272A"),
+            new Palette("weiss", "#FAFAFA", "#FFFFFF", "#F1F1F1", "#D4D4D4", "#262626", "#686868", "#262626", "#FFFFFF"),
+            new Palette("graphit", "#161616", "#1E1E1E", "#232323", "#4A4A4A", "#F5F5F5", "#A3A3A3", "#F5F5F5", "#161616"),
         };
         static int cross, calm;
         static Palette host;   // in Xob: eine Farbe fuer alles, ob Xifez wacht oder schlaeft
@@ -1329,11 +1329,16 @@ namespace XifezApp
             string was = host == null ? "" : host.Key; int old = cross;
             for (int i = 0; i < Awake.Length; i++) if (Awake[i].Key == color) cross = i;
             Palette b = look == "weiss" ? Calm[0] : look == "graphit" ? Calm[1] : Awake[cross];
+            frame = b.FaceOn;
             host = new Palette(b, b.Bg, Mix(b.Bg, b.Text, 0.055f), Mix(b.Bg, b.Text, 0.09f));
             if (cross != old) Settings.Set("kreuz", Awake[cross].Key);
             return host.Key != was || cross != old;
         }
         public static Color CrossColor { get { return Cross[cross]; } }
+        public static Color State = Color.Empty;   // von Xob: die gewaehlte Farbe, immer klar zu sehen, auch auf Weiss und Graphit
+        public static Color On { get { return State.IsEmpty ? P.Accent : State; } }
+        public static Color Track { get { return host == null ? P.FaceOn : frame; } }
+        static Color frame;
         // Farbpunkt oben: sanfter Ton der Farbe, wie in Ipmok
         public static Color CrossSoft { get { return Awake[cross].Off; } }
 
@@ -1403,11 +1408,11 @@ namespace XifezApp
         }
         public static void MakeFonts()
         {
-            Normal = Make("Segoe UI", 13); Bold = Make("Segoe UI Semibold", 13);
-            Small = Make("Segoe UI", 11); SmallBold = Make("Segoe UI Semibold", 11);
-            Title = Make("Segoe UI Semibold", 15);
+            Normal = Make(App.Embedded ? "Mittel" : "Text", 13); Bold = Make("Halbfett", 13);
+            Small = Make("Text", 11.3f); SmallBold = Make("Halbfett", 11.3f);
+            Title = Make("Halbfett", 15);
         }
-        static Font Make(string name, float px) { return new Font(name, px * Scale, GraphicsUnit.Pixel); }
+        static Font Make(string kind, float px) { return LoaleoZeiten.Schrift.Make(kind, px * Scale); }
 
         public static Color Mix(Color a, Color b, float t)
         {
@@ -1938,6 +1943,15 @@ namespace XifezApp
             Palette p = Theme.P;
             bool h = Add("l" + text, r, a);
             if (down == "l" + text) r.Offset(0, 1);
+            if (main && App.Embedded)
+            {
+                // in Xob: gefuellter Knopf, so breit wie sein Text
+                int bw = Math.Min(r.Width, Measure(g, text, Theme.Bold, Size.Empty, Base).Width + S(30)), bh = S(33);
+                var br = new RectangleF(r.X + (r.Width - bw) / 2, r.Y + (r.Height - bh) / 2, bw, bh);
+                using (GraphicsPath q = Theme.Round(br, S(9))) using (var b = new SolidBrush(h ? Theme.Mix(p.Accent, p.Bg, 0.14f) : p.Accent)) g.FillPath(b, q);
+                Draw(g, text, Theme.Bold, r, p.Knob, Mid);
+                return;
+            }
             Draw(g, text, Theme.Bold, r, main ? (h ? Theme.Mix(p.Accent, p.Text, 0.35f) : p.Accent) : h ? p.Text : p.Muted, Mid);
         }
 
@@ -1946,12 +1960,11 @@ namespace XifezApp
             Palette p = Theme.P;
             if (App.Embedded)
             {
-                // derselbe flache Schalter wie ueberall in Xob
-                float fh = S(22) * 20 / 24f, fw = 2 * fh, n = fh * (on ? 0.6f : 0.5f);
+                // derselbe Schalter wie ueberall in Xob
+                float fh = S(22) * 20 / 24f, fw = 1.7f * fh, n = fh * 0.8f;
                 var f = new RectangleF(right - fw, mid - fh / 2, fw, fh);
-                if (on) using (GraphicsPath q = Theme.Round(f, fh / 2)) using (var b = new SolidBrush(p.Accent)) g.FillPath(b, q);
-                else using (GraphicsPath q = Theme.Round(new RectangleF(f.X + 0.5f, f.Y + 0.5f, f.Width - 1, f.Height - 1), (fh - 1) / 2)) using (var pen = new Pen(p.Muted)) g.DrawPath(pen, q);
-                using (var b = new SolidBrush(on ? p.Knob : Theme.Mix(p.Muted, p.Text, 0.55f))) g.FillEllipse(b, on ? f.Right - fh * 0.2f - n : f.X + fh * 0.25f, f.Y + (fh - n) / 2, n, n);
+                using (GraphicsPath q = Theme.Round(f, fh / 2)) using (var b = new SolidBrush(on ? p.Accent : p.Off)) g.FillPath(b, q);
+                using (var b = new SolidBrush(p.Knob)) g.FillEllipse(b, on ? f.Right - fh * 0.1f - n : f.X + fh * 0.1f, f.Y + (fh - n) / 2, n, n);
                 return;
             }
             var r = new RectangleF(right - S(40), mid - S(11), S(40), S(22));
@@ -2032,7 +2045,7 @@ namespace XifezApp
             {
                 var r = new Rectangle(m - S(2), top, S(160), head);
                 bool h = Add("back", r, GoBack);
-                Draw(g, "‹  " + T(page).ToUpperInvariant(), Theme.SmallBold, r, h ? p.Text : p.Muted, Lft);
+                Draw(g, "‹  " + (App.Embedded ? T(page) : T(page).ToUpperInvariant()), App.Embedded ? Theme.Bold : Theme.SmallBold, r, h ? p.Text : p.Muted, Lft);
                 if (version != "v" + App.Version)
                 {
                     // kurze Meldung (Verbinde …, Fehler) auch auf den Unterseiten, links vom ×
@@ -2096,11 +2109,17 @@ namespace XifezApp
                 int y = y0 + n * h;
                 var r = new Rectangle(e, y, w - 2 * e, h);
                 bool hv = Add("h" + text, r, act);
-                if (hv) using (GraphicsPath q = Theme.Round(new RectangleF(r.X, r.Y + S(2), r.Width - 1, r.Height - 2 * S(2)), S(4))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
+                if (hv) using (GraphicsPath q = Theme.Round(new RectangleF(r.X, r.Y + S(1), r.Width - 1, r.Height - 2 * S(1)), S(9))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
                 int right = w - pad;
                 if (on >= 0) { Switch(g, right, y + h / 2, on == 1); right -= S(48); }
-                else if (!string.IsNullOrEmpty(value)) { int vw = Measure(g, value, Theme.Small, Size.Empty, Base).Width + S(2); Draw(g, value, Theme.Small, new Rectangle(right - vw, y, vw, h), p.Muted, Rgt); right -= vw + S(10); }
-                Draw(g, text, Theme.Normal, new Rectangle(pad, y, right - pad, h), hv ? p.Text : Theme.Mix(p.Muted, p.Text, 0.55f), Lft);
+                else
+                {
+                    float ax = right - S(3), ay = y + h / 2f, ad = S(4);
+                    using (var pen = new Pen(p.Muted, 1.4f * Theme.Scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(pen, new[] { new PointF(ax - ad, ay - ad), new PointF(ax, ay), new PointF(ax - ad, ay + ad) });
+                    right -= S(17);
+                }
+                if (on < 0 && !string.IsNullOrEmpty(value)) { int vw = Measure(g, value, Theme.Small, Size.Empty, Base).Width + S(2); Draw(g, value, Theme.Small, new Rectangle(right - vw, y, vw, h), p.Muted, Rgt); right -= vw + S(10); }
+                Draw(g, text, Theme.Normal, new Rectangle(pad, y, right - pad, h), p.Text, Lft);
                 n++;
             };
             row("Pomodoro", null, Guard.Pomo ? 1 : 0, Guard.TogglePomodoro);
@@ -2267,14 +2286,14 @@ namespace XifezApp
                 bool hv = !linked && Add("tag" + d, lr, delegate { Guard.SavePlan(n, plan.Any ? new Day() : Guard.Standard(0)); });
                 Draw(g, Days[d], d == today ? Theme.Bold : Theme.Normal, lr, hv || d == today ? p.Text : p.Muted, Mid);
                 var col = new RectangleF(x + S(3), r.Y, cw - S(6), r.Height);
-                using (GraphicsPath q = Theme.Round(col, S(5))) using (var b = new SolidBrush(p.FaceOn)) g.FillPath(b, q);
+                using (GraphicsPath q = Theme.Round(col, S(5))) using (var b = new SolidBrush(Theme.Track)) g.FillPath(b, q);
                 for (int i = First; i < 48; i++)
                 {
                     if (!(Dragged(d, i) ? dragOn : plan.S[i])) continue;
                     int e = i;
                     while (e + 1 < 48 && (Dragged(d, e + 1) ? dragOn : plan.S[e + 1])) e++;
                     using (GraphicsPath q = Theme.Round(new RectangleF(col.X, r.Y + (i - First) * c + 0.5f, col.Width, (e - i + 1) * c - 1), S(5)))
-                    using (var b = new SolidBrush(p.Accent)) g.FillPath(b, q);
+                    using (var b = new SolidBrush(Theme.On)) g.FillPath(b, q);
                     i = e;
                 }
             }
