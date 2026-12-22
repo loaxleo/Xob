@@ -208,23 +208,19 @@ namespace XobApp
             g.Restore(keep);
         }
 
-        // Xob: a shoebox, white with black lines - visible on light and dark
+        // Xob: a cube, black with a white Y - as plain as Ipmok's knob and Xifez's cross
         static void Shoebox(Graphics g)
         {
-            PointF l = new PointF(5, 32), b = new PointF(50, 11), r = new PointF(95, 32), f = new PointF(50, 53);
-            PointF lb = new PointF(5, 68), fb = new PointF(50, 89), rb = new PointF(95, 68);
             using (var path = new GraphicsPath())
             {
-                path.AddPolygon(new[] { l, b, r, rb, fb, lb });
-                using (var w = new SolidBrush(Color.White)) g.FillPath(w, path);
-                using (var pen = new Pen(Ink, 8) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    g.DrawPath(pen, path);
-                    g.DrawLines(pen, new[] { l, f, r });
-                    g.DrawLine(pen, f, fb);
-                    pen.Width = 6.4f;
-                    g.DrawLines(pen, new[] { new PointF(5, 44), new PointF(50, 65), new PointF(95, 44) });
-                }
+                path.AddPolygon(new[] { new PointF(50, 12), new PointF(85.2f, 27), new PointF(85.2f, 73), new PointF(50, 88), new PointF(14.8f, 73), new PointF(14.8f, 27) });
+                using (var b = new SolidBrush(Ink)) g.FillPath(b, path);
+                using (var pen = new Pen(Ink, 16) { LineJoin = LineJoin.Round }) g.DrawPath(pen, path);
+            }
+            using (var pen = new Pen(Color.White, 9) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            {
+                g.DrawLines(pen, new[] { new PointF(20, 32), new PointF(50, 49), new PointF(80, 32) });
+                g.DrawLine(pen, 50, 49, 50, 82);
             }
         }
 
