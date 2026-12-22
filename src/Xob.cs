@@ -504,7 +504,12 @@ namespace XobApp
             {
                 string v = null, text = null;
                 try { v = now ? Loaleo.Updater.Check(true) : Loaleo.Updater.CheckDaily(); if (now && v == null) text = Tx.T("Neueste Version", "Latest version"); }
-                catch (Exception ex) { Xob.Log("update", ex); if (now) text = Tx.T("Keine Verbindung", "No connection"); }
+                catch (Exception ex)
+                {
+                    bool none = ex.Message.Contains("404");   // no release yet
+                    if (!none) Xob.Log("update", ex);
+                    if (now) text = none ? Tx.T("Neueste Version", "Latest version") : Tx.T("Keine Verbindung", "No connection");
+                }
                 try
                 {
                     BeginInvoke((Action)delegate
@@ -592,17 +597,7 @@ namespace XobApp
         {
             int lw = Width0(g, Xob.Name, bold);
             Draw(g, Xob.Name, bold, new Rectangle(x, y, lw + S(4), S(30)), p.Text, Lft);
-            float q = 6.5f * Scale, my = y + S(15);
-            var r = new Rectangle(x + lw + S(6), y + S(2), S(26), S(26));
-            float mx = r.X + r.Width / 2f;
-            Color quiet = Loaleo.Theme.Mix(p.Bg, p.Muted, 0.67f);
-            Color c = Add("hell", r, delegate { Loaleo.Theme.ToggleNeutral(); if (etsik != null) etsik.ThemeChanged(); Invalidate(); }) ? p.Text : quiet;
-            using (var b = new SolidBrush(c)) g.FillPie(b, mx - q, my - q, 2 * q, 2 * q, 90, 180);
-            using (var pen = new Pen(c, 1.5f * Scale)) g.DrawEllipse(pen, mx - q, my - q, 2 * q, 2 * q);
-            r.Offset(S(26), 0); mx += S(26);
-            bool hc = Add("farbe", r, delegate { Loaleo.Theme.NextColor(); if (etsik != null) etsik.ThemeChanged(); Invalidate(); });
-            using (var b = new SolidBrush(p.Accent)) g.FillEllipse(b, mx - q, my - q, 2 * q, 2 * q);
-            if (hc) using (var pen = new Pen(p.Text, 1.5f * Scale)) g.DrawEllipse(pen, mx - q, my - q, 2 * q, 2 * q);
+            // light/dark and colour stay in Etsik and Xifez (their heads) and under Settings
         }
 
         void Side(Graphics g, Pal p, int h)
