@@ -1348,7 +1348,18 @@ namespace XifezApp
             new Palette("graphit", "#26272A", "#2C2D31", "#232427", "#45474D", "#F0EEE8", "#9A9890", "#F0EEE8", "#26272A"),
         };
         static int cross, calm;
-        public static Palette P { get { return Guard.Awake ? Awake[cross] : Calm[calm]; } }
+        static Palette host;   // in Xob: eine Farbe fuer alles, ob Xifez wacht oder schlaeft
+        public static Palette P { get { return host ?? (Guard.Awake ? Awake[cross] : Calm[calm]); } }
+
+        // Xob gibt den Look vor: "weiss", "graphit" oder eine Farbe; das Kreuz hat immer die gewaehlte Farbe. true = geaendert
+        public static bool Follow(string look, string color)
+        {
+            Palette was = host; int old = cross;
+            for (int i = 0; i < Awake.Length; i++) if (Awake[i].Key == color) cross = i;
+            host = look == "weiss" ? Calm[0] : look == "graphit" ? Calm[1] : Awake[cross];
+            if (cross != old) Settings.Set("kreuz", Awake[cross].Key);
+            return host != was || cross != old;
+        }
         public static Color CrossColor { get { return Cross[cross]; } }
         // Farbpunkt oben: sanfter Ton der Farbe, wie in Ipmok
         public static Color CrossSoft { get { return Awake[cross].Off; } }
@@ -1594,7 +1605,7 @@ namespace XifezApp
         List<string> open;                                  // gerade offene Seiten, null = sucht noch
         double lookX, lookY;                                // Blick, -1 bis 1
         readonly NotifyIcon tray = new NotifyIcon();
-        public void NextCross() { Theme.NextColor(); LoadFaces(); TrayIcon(); Invalidate(); }   // Xob: "Kreuzfarbe" under Settings
+        public void LookChanged() { LoadFaces(); TrayIcon(); Invalidate(); }   // Xob: other colour
         string page = "", hover, down, version = "v" + App.Version, lastState, lastHint;
         int face = -1;
         Notice notice;

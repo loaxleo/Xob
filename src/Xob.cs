@@ -114,29 +114,19 @@ namespace XobApp
     class Pal
     {
         public Color Bg, Face, Dark, Off, Text, Muted, Accent, Line;
-        public Color Side, Card, Edge, Hover, Soft, Key0;   // side bar, cards and their thin border, row under the mouse, quiet text, keys
+        public Color Card, Edge, Hover, Soft, Key0, Knob;   // cards and their thin border, row under the mouse, quiet text, keys
         public bool Night;
-        static readonly Color Orange = ColorTranslator.FromHtml("#FF6A2C");
         static Color Mix(Color a, Color b, float t) { return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t)); }
-        public static Pal Now(bool xifez)
+        // one colour for everything, as in Ipmok: white, graphite or the chosen colour
+        public static Pal Now()
         {
             var p = new Pal();
-            if (xifez)
-            {
-                XifezApp.Palette x = XifezApp.Theme.P;
-                p.Bg = x.Bg; p.Face = x.Face; p.Off = x.Off; p.Text = x.Text; p.Muted = x.Muted; p.Accent = x.Accent;
-                p.Dark = Mix(x.Bg, Color.Black, 0.18f);
-            }
-            else
-            {
-                Loaleo.Palette e = Loaleo.Theme.P;
-                p.Bg = e.Bg; p.Face = e.Face; p.Off = e.LedOff; p.Text = e.Text; p.Muted = e.Muted; p.Accent = e.Accent;
-                p.Dark = e.ShadowDark;
-            }
-            string key = xifez ? XifezApp.Theme.P.Key : Loaleo.Theme.P.Key;
+            Loaleo.Palette e = Loaleo.Theme.P;
+            p.Bg = e.Bg; p.Face = e.Face; p.Off = e.LedOff; p.Text = e.Text; p.Muted = e.Muted; p.Accent = e.Accent;
+            p.Dark = e.ShadowDark;
+            string key = e.Key;
             p.Night = key == "graphit";
-            if (key == "graphit" || key == "weiss") p.Accent = Orange;   // white and graphite have no colour of their own
-            p.Side = Mix(p.Bg, Color.Black, p.Night ? 0.17f : 0.045f);
+            p.Knob = Loaleo.Theme.Neutral ? e.Bg : Color.White;
             p.Card = p.Night ? Mix(p.Bg, Color.White, 0.035f) : Mix(p.Face, Color.White, key == "weiss" ? 0.7f : 0.22f);
             p.Edge = Mix(p.Bg, p.Text, p.Night ? 0.08f : 0.1f);
             p.Hover = Mix(p.Card, p.Text, 0.055f);
@@ -152,7 +142,6 @@ namespace XobApp
     static class Art
     {
         public static readonly Color Ink = ColorTranslator.FromHtml("#161616");
-        public static readonly Color Ipmok = ColorTranslator.FromHtml("#FF5A1F");
 
         static GraphicsPath Rounded(RectangleF r, float rad)
         {
@@ -414,9 +403,9 @@ namespace XobApp
             timer.Tick += delegate
             {
                 // colours changed in Ipmok or Xifez (or Xifez woke up): repaint the side bar
-                if (page == "home" && Visible && !Settings.All && Settings.On("etsik")) muted = Loaleo.Sound.Muted;   // also switched by shortcut or Wi-Fi rule
-                string k = Pal.Now(page == "xifez").Key() + "|" + SideValue("etsik") + SideValue("xifez") + muted;
-                if (k != palKey) { palKey = k; Invalidate(); }
+                if (Visible && !Settings.All && Settings.On("etsik")) muted = Loaleo.Sound.Muted;   // also switched by shortcut or Wi-Fi rule
+                string k = Pal.Now().Key() + "|" + SideValue("etsik") + Active("xifez") + muted;
+                if (k != palKey) { palKey = k; SyncLook(); Invalidate(); }
             };
             timer.Start();
             KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape && page != "start") Close(); };
@@ -525,6 +514,7 @@ namespace XobApp
                 XifezApp.App.QuitHook = delegate { Quit(); };
                 xifez = XifezApp.Program.Boot(hidden, wake, free);
                 Embed(xifez);
+                SyncLook();
             }
             catch (Exception ex) { Xob.Log("xifez", ex); xifez = null; }
         }
@@ -562,7 +552,7 @@ namespace XobApp
             StopRec();
             if (p != page) keyNote = keyBad ? keyNote : null;
             page = p;
-            if (p == "home" && Settings.On("etsik")) muted = Settings.All ? false : Loaleo.Sound.Muted;
+            if (Settings.On("etsik") && !Settings.All) muted = Loaleo.Sound.Muted;
             if (p == "etsik") BootIpmok();
             if (etsik != null) { etsik.Visible = p == "etsik"; if (p == "etsik") { etsik.Shown2(); etsik.BringToFront(); } }
             if (xifez != null) { xifez.Visible = p == "xifez"; if (p == "xifez") xifez.BringToFront(); }
@@ -674,6 +664,9 @@ namespace XobApp
         void Draw(Graphics g, string t, Font f, Rectangle r, Color c, TextFormatFlags fl) { TextRenderer.DrawText(g, t, f, r, c, fl | TextFormatFlags.PreserveGraphicsClipping); }
         int Width0(Graphics g, string t, Font f) { return TextRenderer.MeasureText(g, t, f, Size.Empty, Base).Width; }
 
+        // the icon has the chosen colour while Xifez is awake or the focus is on, otherwise it is black or white
+        bool Active(string k) { return k == "xifez" ? xifez != null && XifezApp.Guard.Awake : muted == true; }
+
         string SideValue(string k)
         {
             try
@@ -683,7 +676,6 @@ namespace XobApp
                     if (SystemInformation.PowerStatus.BatteryChargeStatus == BatteryChargeStatus.NoSystemBattery) return "";
                     return Math.Round(SystemInformation.PowerStatus.BatteryLifePercent * 100) + " %";
                 }
-                if (k == "xifez" && xifez != null) return XifezApp.Guard.Awake ? Tx.T("wach", "awake") : Tx.T("schläft", "asleep");
             }
             catch (Exception) { }
             return "";
@@ -692,18 +684,12 @@ namespace XobApp
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            Pal p = Pal.Now(page == "xifez");
+            Pal p = Pal.Now();
             g.Clear(p.Bg);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             spots.Clear();
             int w = ClientSize.Width, h = ClientSize.Height;
-
-            if (page != "start")
-            {
-                g.Clear(p.Side);
-                Art.Fill(g, new RectangleF(S(SideW), 0, w - S(SideW) + S(8), h + S(8)), S(8), p.Bg);
-            }
 
             // window: minimise and close, top right as in Windows
             var mr = new Rectangle(w - S(92), 0, S(46), S(32));
@@ -731,13 +717,19 @@ namespace XobApp
 
         void Side(Graphics g, Pal p, int h)
         {
-            Draw(g, Xob.Name, small, new Rectangle(S(16), S(12), S(100), S(20)), p.Soft, Lft);
             Art.Logo(g, "xob", new RectangleF(S(16), S(50), S(40), S(40)));
             Draw(g, Xob.Name, bold, new Rectangle(S(68), S(50), S(150), S(20)), p.Text, Lft);
             string v = updateText ?? (updateVersion != null ? updateVersion + Tx.T(" installieren", " install") : "v" + Xob.Version);
             var vr = new Rectangle(S(68), S(70), Width0(g, v, small) + S(4), S(20));
             bool vh = Add("version", vr, delegate { if (updateVersion != null) InstallUpdate(); else CheckInBackground(true); });
             Draw(g, v, small, vr, vh ? p.Text : updateVersion != null && updateText == null ? p.Accent : p.Muted, Lft);
+            if (updateText == null)
+            {
+                string nt = Tx.T("Versionshinweise", "Release notes");
+                var nr = new Rectangle(vr.Right + S(6), S(70), Width0(g, nt, tiny) + S(4), S(20));
+                bool nh = Add("s-news", nr, delegate { ShowPage("news"); });
+                Draw(g, nt, tiny, nr, page == "news" || nh ? p.Text : p.Muted, Lft);
+            }
 
             // search: opens the command palette
             var sr = new Rectangle(S(16), S(108), S(248), S(32));
@@ -755,7 +747,7 @@ namespace XobApp
                 bool hv = Add("s-" + k, r, delegate { if (web) Xob.Open(k == "trainer" ? Xob.TrainerUrl : Xob.PriseUrl); else ShowPage(k); });
                 if (a || hv) Art.Fill(g, r, S(4), Color.FromArgb(a ? 18 : 10, p.Text));
                 if (a) Art.Fill(g, new RectangleF(r.X, r.Y + S(11), S(3), S(16)), 1.5f * Scale, p.Accent);
-                Color ic = k == "etsik" ? Art.Ipmok : k == "xifez" ? XifezApp.Theme.CrossColor : (a || hv ? p.Text : p.Soft);
+                Color ic = k == "etsik" || k == "xifez" ? (Active(k) ? XifezApp.Theme.CrossColor : p.Text) : (a || hv ? p.Text : p.Soft);
                 Art.Icon(g, k, new RectangleF(r.X + S(16), r.Y + S(11), S(16), S(16)), ic);
                 int vw = val == "" ? 0 : Width0(g, val, small) + S(8);
                 Draw(g, name, normal, new Rectangle(r.X + S(46), r.Y, r.Width - S(60) - (web ? S(20) : vw), r.Height), a || hv ? p.Text : p.Soft, Lft);
@@ -765,7 +757,7 @@ namespace XobApp
             };
             row("home", Tx.T("Startseite", "Home"), "", false);
             if (Settings.On("etsik")) row("etsik", "Ipmok", SideValue("etsik"), false);
-            if (Settings.On("xifez")) row("xifez", "Xifez", SideValue("xifez"), false);
+            if (Settings.On("xifez")) row("xifez", "Xifez", "", false);
             if (Settings.On("trainer") || Settings.On("prise"))
             {
                 y += S(12);
@@ -775,29 +767,26 @@ namespace XobApp
                 if (Settings.On("prise")) row("prise", "Prise", "", true);
             }
 
-            // bottom, always at the same place: settings, light/dark, colour, release notes
-            y = h - S(86);
+            // bottom, always at the same place: settings, light/dark, colour
+            y = h - S(54);
             rw = S(184);
             row("settings", Tx.T("Einstellungen", "Settings"), "", false);
             {
-                float q = 6 * Scale, my = h - S(86) + S(19);
-                var hr = new Rectangle(S(204), h - S(86) + S(6), S(26), S(26));
+                float q = 6 * Scale, my = h - S(54) + S(19);
+                var hr = new Rectangle(S(204), h - S(54) + S(6), S(26), S(26));
                 float mx = hr.X + hr.Width / 2f;
                 Color c = Add("hell", hr, ToggleLook) ? p.Text : p.Muted;
                 using (var b = new SolidBrush(c)) g.FillPie(b, mx - q, my - q, 2 * q, 2 * q, 90, 180);
                 using (var pen = new Pen(c, 1.5f * Scale)) g.DrawEllipse(pen, mx - q, my - q, 2 * q, 2 * q);
                 hr.Offset(S(28), 0); mx += S(28);
                 bool hc = Add("farbe", hr, delegate { Loaleo.Theme.NextColor(); LookChanged(); });
-                using (var b = new SolidBrush(p.Accent)) g.FillEllipse(b, mx - q, my - q, 2 * q, 2 * q);
+                using (var b = new SolidBrush(XifezApp.Theme.CrossColor)) g.FillEllipse(b, mx - q, my - q, 2 * q, 2 * q);   // the chosen colour, also while white or graphite is on
                 if (hc) using (var pen = new Pen(p.Text, 1.5f * Scale)) g.DrawEllipse(pen, mx - q, my - q, 2 * q, 2 * q);
             }
-            string nt = Tx.T("Versionshinweise", "Release notes");
-            var nr = new Rectangle(S(24), h - S(42), Width0(g, nt, small) + S(6), S(26));
-            bool nh = Add("s-news", nr, delegate { ShowPage("news"); });
-            Draw(g, nt, small, nr, page == "news" || nh ? p.Text : p.Muted, Lft);
         }
 
-        void LookChanged() { if (etsik != null) etsik.ThemeChanged(); if (xifez != null) xifez.Invalidate(); Invalidate(); }
+        void LookChanged() { if (etsik != null) etsik.ThemeChanged(); SyncLook(); Invalidate(); }
+        void SyncLook() { if (XifezApp.Theme.Follow(Loaleo.Theme.XifezLook, Loaleo.Theme.XifezColor) && xifez != null) xifez.LookChanged(); }
         void ToggleLook() { Loaleo.Theme.ToggleNeutral(); LookChanged(); }
 
         // flat switch as in Windows 11
@@ -807,7 +796,7 @@ namespace XobApp
             if (on) Art.Fill(g, r, r.Height / 2f, p.Accent);
             else Art.Card(g, r, (r.Height - 1) / 2f, p.Card, p.Muted);
             float k = (on ? 12 : 10) * Scale;
-            using (var b = new SolidBrush(on ? (p.Night ? Color.Black : Color.White) : p.Soft)) g.FillEllipse(b, on ? r.Right - S(4) - k : r.X + S(5), r.Y + (r.Height - k) / 2f, k, k);
+            using (var b = new SolidBrush(on ? p.Knob : p.Soft)) g.FillEllipse(b, on ? r.Right - S(4) - k : r.X + S(5), r.Y + (r.Height - k) / 2f, k, k);
         }
 
         bool? muted;   // focus of Ipmok
@@ -825,7 +814,7 @@ namespace XobApp
                 var r = new Rectangle(S(Left) + n * S(169), S(132), S(157), S(84));
                 bool hv = can && Add("q-" + k, r, act);
                 Art.Card(g, r, S(8), hv ? p.Hover : p.Card, p.Edge);
-                Color ic = !can ? p.Off : k == "etsik" ? Art.Ipmok : k == "xifez" ? XifezApp.Theme.CrossColor : p.Soft;
+                Color ic = !can ? p.Off : k == "etsik" || k == "xifez" ? (Active(k) ? XifezApp.Theme.CrossColor : p.Text) : p.Soft;
                 Art.Icon(g, k, new RectangleF(r.X + S(16), r.Y + S(16), S(20), S(20)), ic);
                 Draw(g, label, normal, new Rectangle(r.X + S(16), r.Y + S(48), r.Width - S(24), S(22)), can ? p.Text : p.Muted, Lft);
                 if (k == "trainer" || k == "prise") Art.Icon(g, "out", new RectangleF(r.Right - S(26), r.Y + S(16), S(10), S(10)), p.Muted);
@@ -872,9 +861,8 @@ namespace XobApp
         {
             PageTitle(g, p, Tx.T("Einstellungen", "Settings"));
             Caption(g, p, Tx.T("Allgemein", "General"), Left, 104);
-            bool cross = xifez != null && Settings.On("xifez");
             int rh = S(52), n = 0;
-            var card = new Rectangle(S(Left), S(132), S(392), rh * (cross ? 5 : 4));
+            var card = new Rectangle(S(Left), S(132), S(392), rh * 4);
             Art.Card(g, card, S(8), p.Card, p.Edge);
             Func<string, string, string, Action, Rectangle> line = delegate(string id, string label, string val, Action act)
             {
@@ -891,12 +879,6 @@ namespace XobApp
             Switch(g, p, sw, Autostart.On);
             sw = line("palette", Tx.T("Befehlspalette", "Command palette"), null, delegate { TurnPalette(!Settings.On("palette")); });
             Switch(g, p, sw, Settings.On("palette"));
-            if (cross)
-            {
-                sw = line("kreuz", Tx.T("Kreuzfarbe", "Cross colour"), null, delegate { xifez.NextCross(); });
-                float d = 12 * Scale;
-                using (var b = new SolidBrush(XifezApp.Theme.CrossColor)) g.FillEllipse(b, sw.Right - d, sw.Y + (rh - d) / 2f, d, d);
-            }
             Draw(g, Tx.T("Palette: alles per Tastatur, auch bei geschlossenem Fenster.", "Palette: everything by keyboard, even with the window closed."), small, new Rectangle(S(Left), card.Bottom + S(12), S(392), S(18)), p.Muted, Lft);
             Draw(g, Tx.T("Xob bleibt dafür bei der Uhr und startet mit Windows.", "For that, Xob stays by the clock and starts with Windows."), small, new Rectangle(S(Left), card.Bottom + S(30), S(392), S(18)), p.Muted, Lft);
 
@@ -965,7 +947,7 @@ namespace XobApp
                 {
                     if (filter != "Alle" && n.App != filter) continue;
                     int bh = S(12) + S(22) + n.Points.Count * S(18) + S(12);
-                    Color ic = n.App == "Ipmok" ? Art.Ipmok : n.App == "Xifez" ? XifezApp.Theme.CrossColor : p.Text;
+                    Color ic = p.Text;
                     if (n.App == "Xob") Art.Logo(g, "xob", new RectangleF(area.X + S(16), y + S(13), S(20), S(20)));
                     else Art.Icon(g, n.App.ToLowerInvariant(), new RectangleF(area.X + S(16), y + S(13), S(20), S(20)), ic);
                     string head = n.App + " " + n.Version;
@@ -989,7 +971,6 @@ namespace XobApp
 
         void Start(Graphics g, Pal p, int w, int h)
         {
-            Draw(g, Xob.Name, small, new Rectangle(S(16), S(12), S(100), S(20)), p.Soft, Lft);   // same place as in the side bar
             Draw(g, Tx.T("Was soll Xob für dich tun?", "What should Xob do for you?"), pageTitle, new Rectangle(0, S(92), w, S(42)), p.Text, Mid);
             Draw(g, Tx.T("Alles ist aus. Später auf der Startseite änderbar.", "Everything is off. You can change it later on the start page."), small, new Rectangle(0, S(138), w, S(20)), p.Muted, Mid);
             int tw = S(200), th = S(236), gap = S(16), x = (w - 4 * tw - 3 * gap) / 2, y = S(204);
@@ -1075,13 +1056,16 @@ namespace XobApp
             try { XifezApp.Theme.Load(); xifez = new XifezApp.MainForm(false); Embed(xifez); } catch (Exception ex) { Xob.Log("bilder xifez", ex); }
             Settings.All = true;
             try { Loaleo.L.Load("de"); XifezApp.Tx.En = false; } catch (Exception ex) { Xob.Log("bilder sprache", ex); }
-            foreach (string look in new[] { "graphit", "weiss", "himmel" })
+            foreach (string look in new[] { "graphit", "weiss", "himmel", "rose" })
             {
                 Loaleo.Theme.Use(look);
-                if (etsik != null) etsik.ThemeChanged();
+                bool active = look == "graphit" || look == "himmel";
+                XifezApp.Guard.Awake = active; muted = active;
+                LookChanged();
                 foreach (string pg in new[] { "start", "home", "taste", "etsik", "xifez", "settings", "news" })
                 {
                     ShowPage(pg == "taste" ? "home" : pg);
+                    XifezApp.Guard.Awake = active;
                     if (pg == "taste") { rec = "palette"; keyBad = true; keyNote = Shortcuts.Problem("palette", Combo.Parse("Ctrl+C")); }   // a shortcut that is taken
                     Application.DoEvents();
                     using (var b = new Bitmap(Width, Height))
@@ -1121,6 +1105,15 @@ namespace XobApp
             Show(); Activate();
             for (int i = 0; i < 150; i++) { Application.DoEvents(); Thread.Sleep(10); }   // until the window has settled
             ShowPage("home");
+            foreach (string look in new[] { "graphit", "salbei", "weiss", "himmel" })
+            {
+                Loaleo.Theme.Use(look); LookChanged();
+                foreach (bool wake in new[] { true, false })
+                {
+                    XifezApp.Guard.Awake = wake;
+                    ok("eine Farbe ueberall: " + look + (wake ? ", wach" : ", schlaeft"), XifezApp.Theme.P.Bg == Loaleo.Theme.P.Bg && Pal.Now().Bg == Loaleo.Theme.P.Bg && Active("xifez") == wake);
+                }
+            }
             ok("Palette ist zuerst aus", !Settings.On("palette"));
             TurnPalette(true);
             ok("Palette hat ein freies Kuerzel: " + (Shortcuts.Get("palette") == null ? "-" : Shortcuts.Get("palette").Text), hotSet != "");

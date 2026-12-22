@@ -43,7 +43,7 @@ namespace XobApp
         List<Command> all = new List<Command>(), hits = new List<Command>();
         int sel, first;
         Point lastMouse;
-        Pal p = Pal.Now(false);
+        Pal p = Pal.Now();
         static int S(float v) { return (int)Math.Round(v * Shell.Scale); }
 
         public PaletteForm(Func<List<Command>> source, Func<string> key)
@@ -78,7 +78,7 @@ namespace XobApp
 
         public void Open(bool front)
         {
-            p = Pal.Now(false);
+            p = Pal.Now();
             box.BackColor = p.Card; box.ForeColor = p.Text; box.HintColor = p.Muted;
             box.Hint = Tx.T("Was möchtest du tun?", "What do you want to do?");
             all = source();
@@ -188,7 +188,7 @@ namespace XobApp
                 else Text0(g, c.Right ?? "", small, new Rectangle(r.Right - S(214), r.Y, S(200), r.Height), p.Muted, TextFormatFlags.Right);
             }
             if (hits.Count == 0) Text0(g, Tx.T("Nichts gefunden", "Nothing found"), normal, new Rectangle(S(22), S(64), w, S(44)), p.Muted, TextFormatFlags.Left);
-            using (var b = new SolidBrush(p.Side)) g.FillRectangle(b, 0, h - S(40), w, S(40));
+            using (var b = new SolidBrush(p.Bg)) g.FillRectangle(b, 0, h - S(40), w, S(40));
             using (var pen = new Pen(p.Line)) g.DrawLine(pen, 0, h - S(40), w, h - S(40));
             Text0(g, Tx.T("Eingabe öffnet · Esc schließt", "Enter opens · Esc closes"), small, new Rectangle(S(20), h - S(40), S(300), S(40)), p.Muted, TextFormatFlags.Left);
             Text0(g, key(), small, new Rectangle(w - S(260), h - S(40), S(240), S(40)), p.Muted, TextFormatFlags.Right);

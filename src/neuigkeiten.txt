@@ -6,7 +6,9 @@
 - Befehlspalette: alles per Tastatur, auch bei geschlossenem Fenster; zuerst aus, einschalten unter Einstellungen
 - Jedes Tastenkürzel lässt sich ändern: anklicken und neues drücken
 - Gibt es ein Kürzel schon, kommt eine Meldung und das Feld ist wieder leer
-- Größeres Fenster, flacher und ruhiger; Suche oben links
+- Schwarz, Weiß oder eine Farbe: gilt jetzt überall, auch für das Kreuz
+- Symbole links zeigen den Zustand: farbig, wenn Xifez wacht oder der Fokus an ist
+- Größeres Fenster, flacher und ruhiger; Suche und Versionshinweise oben links
 
 # Xob 1.1.1 | 22.12.2026 | Korrekturen
 - Versionshinweise: Text überlagert sich beim Scrollen nicht mehr

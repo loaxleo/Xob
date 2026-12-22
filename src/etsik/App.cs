@@ -1050,6 +1050,9 @@ namespace Loaleo
         static readonly string[] Theirs = { "blau", "violett", "rot", "orange", "gruen" };
 
         public static void Use(string key) { Set(key); }
+        static string Their(string key) { int i = Array.IndexOf(Ours, key); return i < 0 ? key : Theirs[i]; }
+        public static string XifezLook { get { return Their(P.Key); } }
+        public static string XifezColor { get { return Their(ColorKey); } }
 
         static void Share()
         {
