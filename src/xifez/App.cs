@@ -1594,7 +1594,7 @@ namespace XifezApp
         List<string> open;                                  // gerade offene Seiten, null = sucht noch
         double lookX, lookY;                                // Blick, -1 bis 1
         readonly NotifyIcon tray = new NotifyIcon();
-        public void TrayVisible(bool on) { tray.Visible = on; }   // Xob: Xifez off, no icon by the clock
+        public void NextCross() { Theme.NextColor(); LoadFaces(); TrayIcon(); Invalidate(); }   // Xob: "Kreuzfarbe" under Settings
         string page = "", hover, down, version = "v" + App.Version, lastState, lastHint;
         int face = -1;
         Notice notice;
@@ -1645,7 +1645,7 @@ namespace XifezApp
             tray.ContextMenuStrip.Items.Add(pomo);
             tray.ContextMenuStrip.Opening += delegate { wake.Checked = Guard.Awake; pomo.Checked = Guard.Pomo; };
             tray.ContextMenuStrip.Items.Add(T("Beenden"), null, delegate { quit = true; Close(); }).Tag = "Beenden";
-            tray.Visible = true;
+            tray.Visible = !App.Embedded;   // in Xob: Xob's own icon by the clock
 
             // Seite eintippen (nur auf "Seiten" sichtbar)
             typer.BorderStyle = BorderStyle.None;
@@ -1967,6 +1967,8 @@ namespace XifezApp
                 string brand = App.Embedded ? App.Name : "loaleo";
                 int lw = Measure(g, brand, Theme.Bold, Size.Empty, Base).Width;
                 Draw(g, brand, Theme.Bold, new Rectangle(m, top, lw + S(4), head), p.Text, Lft);
+                if (!App.Embedded)   // in Xob: light/dark, colour and cross colour are under Settings
+                {
                 float q = 6.5f * Theme.Scale, my = top + S(15);
                 // wie in Ipmok: links der Halbkreis (Weiss/Graphit), rechts der Farbpunkt in sanftem Ton; beide immer da
                 var r = new Rectangle(m + lw + S(4), top + S(2), S(26), S(26));
@@ -1979,6 +1981,7 @@ namespace XifezApp
                 bool hc = Add("kreuzfarbe", r, delegate { Theme.NextColor(); LoadFaces(); TrayIcon(); Invalidate(); });
                 using (var b = new SolidBrush(Theme.CrossSoft)) g.FillEllipse(b, mx - q, my - q, 2 * q, 2 * q);
                 using (var pen = new Pen(hc ? p.Text : quiet, Math.Max(1f, 1.5f * Theme.Scale))) g.DrawEllipse(pen, mx - q, my - q, 2 * q, 2 * q);
+                }
                 string v = Updater.Available != null && !checking && versionReset == DateTime.MaxValue ? Updater.Available + " installieren" : version;
                 if (App.Embedded && v == "v" + App.Version) v = "";   // in Xob: version and updates are Xob's
                 bool news = v.EndsWith("installieren");

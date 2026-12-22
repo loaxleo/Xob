@@ -1,6 +1,11 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.1.0 | 22.12.2026 | Symbol bei der Uhr und Tastenkürzel
+- Xob-Symbol bei der Uhr: Öffnen, Fokus an/aus, Xifez wecken oder schlafen lassen, Beenden
+- Strg+1 Ipmok, Strg+2 Xifez, Strg+, Einstellungen
+- Darstellung und Kreuzfarbe nur noch an einer Stelle: unter Einstellungen
+
 # Xob 1.0.1 | 22.12.2026 | Neues Logo und Korrekturen
 - Xob ist jetzt ein schlichter Würfel: schwarz mit weissem Y, ohne Kachel wie Ipmok und Xifez
 - Xifez ausschalten startet Xob nicht mehr neu

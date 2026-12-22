@@ -338,6 +338,7 @@ namespace XobApp
         string updateText, updateVersion;
         bool checking;
         readonly bool[] pick = new bool[4];   // first start
+        readonly NotifyIcon tray = new NotifyIcon();   // by the clock while Xob runs in the background (Xifez on)
 
         static readonly string[] Apps = { "etsik", "xifez", "trainer", "prise" };
         static string AppName(string k) { return k == "etsik" ? "Ipmok" : k == "xifez" ? "Xifez" : k == "trainer" ? "Dur-Moll-Trainer" : "Prise"; }
@@ -368,6 +369,7 @@ namespace XobApp
             Place();
 
             if (Settings.On("xifez")) BootXifez(still);
+            MakeTray();
             page = Settings.Get("start", "") != "fertig" ? "start" : First();
 
             timer.Tick += delegate
@@ -418,6 +420,51 @@ namespace XobApp
         }
 
         // --- the two apps inside the window ---------------------------------------------
+        // the icon by the clock: open, focus, Xifez awake/asleep, quit
+        void MakeTray()
+        {
+            try { tray.Icon = new Icon(Xob.InDir("xob.ico"), SystemInformation.SmallIconSize); } catch (Exception ex) { Xob.Log("logo", ex); }
+            tray.Text = Xob.Name;
+            var menu = new ContextMenuStrip();
+            menu.Opening += delegate
+            {
+                menu.Items.Clear();
+                var open = new ToolStripMenuItem(Tx.T("Öffnen", "Open"), null, delegate { OpenOn(null); });
+                open.Font = new Font(open.Font, FontStyle.Bold);
+                menu.Items.Add(open);
+                if (Settings.On("etsik") && File.Exists(Loaleo.App.Exe))
+                    menu.Items.Add(new ToolStripMenuItem(Tx.T("Fokus an/aus (Strg+Alt+M)", "Focus on/off (Ctrl+Alt+M)"), null, delegate
+                    {
+                        try { Process.Start(new ProcessStartInfo(Loaleo.App.Exe, "--toggle") { UseShellExecute = false, CreateNoWindow = true }); } catch (Exception ex) { Xob.Log("fokus", ex); }
+                    }));
+                if (Settings.On("xifez") && xifez != null)
+                {
+                    bool awake = XifezApp.Guard.Awake;
+                    menu.Items.Add(new ToolStripMenuItem(awake ? Tx.T("Xifez schlafen lassen", "Let Xifez sleep") : Tx.T("Xifez wecken", "Wake Xifez"), null, delegate { XifezApp.Guard.External(!awake); }));
+                }
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add(new ToolStripMenuItem(Tx.T("Beenden", "Quit"), null, delegate { Quit(); }));
+            };
+            menu.Items.Add("-");   // so that Opening runs
+            tray.ContextMenuStrip = menu;
+            tray.MouseClick += delegate(object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenOn(null); };
+            tray.Visible = Settings.On("xifez");
+        }
+
+        // Ctrl+1 Ipmok, Ctrl+2 Xifez, Ctrl+, settings - also while Ipmok or Xifez has the focus
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (page != "start")
+            {
+                if (keyData == (Keys.Control | Keys.D1) && Settings.On("etsik")) { ShowPage("etsik"); return true; }
+                if (keyData == (Keys.Control | Keys.D2) && Settings.On("xifez")) { ShowPage("xifez"); return true; }
+                if (keyData == (Keys.Control | Keys.Oemcomma)) { ShowPage("settings"); return true; }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e) { tray.Visible = false; tray.Dispose(); base.OnFormClosed(e); }
+
         void BootXifez(bool hidden)
         {
             if (xifez != null) return;
@@ -488,15 +535,16 @@ namespace XobApp
                 {
                     if (on)
                     {
-                        if (xifez == null) BootXifez(false); else { XifezApp.Guard.Start(); xifez.TrayVisible(true); }
+                        if (xifez == null) BootXifez(false); else XifezApp.Guard.Start();
                         Autostart.On = true;
+                        tray.Visible = true;
                     }
                     else if (xifez != null)
                     {
                         // Xifez stops watching and its icon by the clock goes; Xob keeps running
                         XifezApp.Guard.Stopped = true;
-                        xifez.TrayVisible(false);
                         xifez.Visible = false;
+                        tray.Visible = false;
                         Autostart.On = false;
                     }
                 }
@@ -508,6 +556,7 @@ namespace XobApp
         void Quit()
         {
             quitting = true;
+            tray.Visible = false;
             Settings.Set("fenster", Left + ";" + Top);
             Application.Exit();
         }
@@ -718,8 +767,14 @@ namespace XobApp
             };
             line("sprache", Tx.T("Sprache", "Language"), delegate { SetLanguage(!Tx.En); }, null);
             Draw(g, Tx.En ? "English" : "Deutsch", small, new Rectangle(rx + S(150), y - S(48), S(134), S(44)), p.Muted, Rgt);
-            line("darstellung", Tx.T("Darstellung", "Look"), delegate { Loaleo.Theme.ToggleNeutral(); if (etsik != null) etsik.ThemeChanged(); }, null);
+            line("darstellung", Tx.T("Darstellung", "Look"), delegate { Loaleo.Theme.NextLook(); if (etsik != null) etsik.ThemeChanged(); if (xifez != null) xifez.Invalidate(); }, null);
             Draw(g, LookName(), small, new Rectangle(rx + S(150), y - S(48), S(134), S(44)), p.Muted, Rgt);
+            if (xifez != null && Settings.On("xifez"))
+            {
+                line("kreuz", Tx.T("Kreuzfarbe", "Cross colour"), delegate { xifez.NextCross(); }, null);
+                float d = 12 * Scale;
+                using (var b = new SolidBrush(XifezApp.Theme.CrossColor)) g.FillEllipse(b, rx + S(284) - d, y - S(48) + (S(44) - d) / 2f, d, d);
+            }
             bool auto = Autostart.On;
             line("autostart", Tx.T("Mit Windows starten", "Start with Windows"), delegate { Autostart.On = !Autostart.On; }, auto);
             Switch(g, p, new Rectangle(rx + S(244), y - S(48) + S(11), S(40), S(22)), auto);
@@ -732,6 +787,11 @@ namespace XobApp
             string k = Loaleo.Theme.P.Key;
             if (k == "weiss") return Tx.T("Weiss", "White");
             if (k == "graphit") return Tx.T("Graphit", "Graphite");
+            if (k == "himmel") return Tx.T("Himmel", "Sky");
+            if (k == "lavendel") return Tx.T("Lavendel", "Lavender");
+            if (k == "rose") return "Rosé";
+            if (k == "sand") return "Sand";
+            if (k == "salbei") return Tx.T("Salbei", "Sage");
             return Tx.T("Farbe", "Colour");
         }
 

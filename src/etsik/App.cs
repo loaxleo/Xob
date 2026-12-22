@@ -1023,6 +1023,15 @@ namespace Loaleo
         }
 
         // colour dot: next colour, or back to the colour from white/graphite
+        // Xob, "Darstellung": Weiss, Graphit, then the colours, then Weiss again
+        public static void NextLook()
+        {
+            var all = new List<string> { "weiss", "graphit" };
+            all.AddRange(Colors);
+            Set(all[(all.IndexOf(P.Key) + 1) % all.Count]);
+            Share();
+        }
+
         public static void NextColor()
         {
             if (Neutral) Set(ColorKey);
@@ -2950,7 +2959,7 @@ namespace Loaleo
         void UpdateHeaderMode()
         {
             bool main = view == "main";
-            modeButton.Visible = colorButton.Visible = main;
+            modeButton.Visible = colorButton.Visible = main && !App.Embedded;   // in Xob: under Settings
             // like Xifez: only the version up there, plus the battery (a click opens its history)
             statBattery.Visible = main && batteryShown;
             backLink.Visible = !main;
