@@ -220,6 +220,7 @@ namespace XobApp
                 switch (key)
                 {
                     case "etsik":
+                    case "ipmok":
                         g.DrawEllipse(pen, 2.8f, 2.8f, 14.4f, 14.4f);
                         using (var p2 = new Pen(c, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(p2, 10, 10, 13.6f, 5.4f);
                         break;

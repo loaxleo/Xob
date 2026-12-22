@@ -7,7 +7,7 @@
 - Ipmok und Xifez wie gewohnt, nur grösser, mit allen Seiten
 - Dur-Moll-Trainer und Prise öffnen im Browser
 - Einstellungen, Updates und Neuigkeiten an einem Ort
-- Bestehende Ipmok- und Xifez-Installationen kommen mit allen Daten mit
+- Bestehende Etsik- und Xifez-Installationen kommen mit allen Daten mit
 
 # Ipmok 7.5.0 | 22.12.2026 | Platzfresser: zeigt, was sonst noch viel Platz braucht
 - Nach dem Aufräumen steht unten «Platzfresser» (jederzeit auch mit der Taste P)
