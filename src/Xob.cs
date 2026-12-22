@@ -23,7 +23,7 @@ namespace XobApp
     static partial class Xob
     {
         public const string Name = "Xob";
-        public const float Zoom = 1.4f;   // Ipmok and Xifez are shown 1.4 times as big as on their own
+        public const float Zoom = 14f / 13f;   // Ipmok and Xifez: their 13 px text becomes the 14 px of Xob
         public const string TrainerUrl = "https://loaxleo.github.io/Dur-Moll-Trainer/";
         public const string PriseUrl = "https://priseapp.uk/";
         public static readonly string Exe = Application.ExecutablePath;
@@ -121,14 +121,14 @@ namespace XobApp
         public static Pal Now()
         {
             var p = new Pal();
-            Loaleo.Palette e = Loaleo.Theme.P;
+            Loaleo.Palette e = Loaleo.Theme.Ground;
             p.Bg = e.Bg; p.Face = e.Face; p.Off = e.LedOff; p.Text = e.Text; p.Muted = e.Muted; p.Accent = e.Accent;
             p.Dark = e.ShadowDark;
             string key = e.Key;
             p.Night = key == "graphit";
             p.Knob = Loaleo.Theme.Neutral ? e.Bg : Color.White;
-            p.Card = p.Night ? Mix(p.Bg, Color.White, 0.035f) : Mix(p.Face, Color.White, key == "weiss" ? 0.7f : 0.22f);
-            p.Edge = Mix(p.Bg, p.Text, p.Night ? 0.08f : 0.1f);
+            p.Card = Loaleo.Theme.CardOf(e);
+            p.Edge = Loaleo.Theme.EdgeOf(e);
             p.Hover = Mix(p.Card, p.Text, 0.055f);
             p.Key0 = Mix(p.Card, p.Text, 0.16f);
             p.Soft = Mix(p.Muted, p.Text, 0.55f);
@@ -393,7 +393,7 @@ namespace XobApp
             smallBold = new Font("Segoe UI Semibold", 12 * Scale, GraphicsUnit.Pixel);
             tiny = new Font("Segoe UI", 11 * Scale, GraphicsUnit.Pixel);
             title = new Font("Segoe UI Semibold", 16 * Scale, GraphicsUnit.Pixel);
-            pageTitle = new Font("Segoe UI Semibold", 20 * Xob.Zoom * Scale, GraphicsUnit.Pixel);   // same as the names "Ipmok" and "Xifez" in their heads
+            pageTitle = new Font("Segoe UI Semibold", 28 * Scale, GraphicsUnit.Pixel);
             Place();
 
             if (Settings.On("xifez")) BootXifez(still);
@@ -404,7 +404,7 @@ namespace XobApp
             {
                 // colours changed in Ipmok or Xifez (or Xifez woke up): repaint the side bar
                 if (Visible && !Settings.All && Settings.On("etsik")) muted = Loaleo.Sound.Muted;   // also switched by shortcut or Wi-Fi rule
-                string k = Pal.Now().Key() + "|" + SideValue("etsik") + Active("xifez") + muted;
+                string k = Pal.Now().Key() + "|" + Active("xifez") + muted;
                 if (k != palKey) { palKey = k; SyncLook(); Invalidate(); }
             };
             timer.Start();
@@ -533,8 +533,8 @@ namespace XobApp
             f.ShowInTaskbar = false;
             f.Visible = false;
             Controls.Add(f);
-            // their name (20 in, middle 31 down, times the zoom) lands on the same line and edge as Xob's page titles
-            f.Location = new Point(S(Left) - S(20 * Xob.Zoom), S(HeadMid) - S(31 * Xob.Zoom));
+            // the same area as the cards of the start page; the title above is Xob's
+            f.Bounds = new Rectangle(S(Left), S(104), S(664), S(464));
         }
 
         public void OpenOn(string p)
@@ -667,20 +667,6 @@ namespace XobApp
         // the icon has the chosen colour while Xifez is awake or the focus is on, otherwise it is black or white
         bool Active(string k) { return k == "xifez" ? xifez != null && XifezApp.Guard.Awake : muted == true; }
 
-        string SideValue(string k)
-        {
-            try
-            {
-                if (k == "etsik")
-                {
-                    if (SystemInformation.PowerStatus.BatteryChargeStatus == BatteryChargeStatus.NoSystemBattery) return "";
-                    return Math.Round(SystemInformation.PowerStatus.BatteryLifePercent * 100) + " %";
-                }
-            }
-            catch (Exception) { }
-            return "";
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -705,6 +691,7 @@ namespace XobApp
             if (page == "start") { Start(g, p, w, h); Border(g, p); return; }
             Side(g, p, h);
             if (page == "home") HomePage(g, p);
+            else if (page == "etsik" || page == "xifez") PageTitle(g, p, page == "etsik" ? "Ipmok" : "Xifez");
             else if (page == "settings") SettingsPage(g, p);
             else if (page == "news") News(g, p, w, h);
             Border(g, p);
@@ -756,7 +743,7 @@ namespace XobApp
                 y += S(40);
             };
             row("home", Tx.T("Startseite", "Home"), "", false);
-            if (Settings.On("etsik")) row("etsik", "Ipmok", SideValue("etsik"), false);
+            if (Settings.On("etsik")) row("etsik", "Ipmok", "", false);
             if (Settings.On("xifez")) row("xifez", "Xifez", "", false);
             if (Settings.On("trainer") || Settings.On("prise"))
             {
@@ -786,7 +773,7 @@ namespace XobApp
         }
 
         void LookChanged() { if (etsik != null) etsik.ThemeChanged(); SyncLook(); Invalidate(); }
-        void SyncLook() { if (XifezApp.Theme.Follow(Loaleo.Theme.XifezLook, Loaleo.Theme.XifezColor) && xifez != null) xifez.LookChanged(); }
+        void SyncLook() { if (XifezApp.Theme.Follow(Loaleo.Theme.XifezLook, Loaleo.Theme.XifezColor, Loaleo.Theme.P.Bg, Loaleo.Theme.EdgeOf(Loaleo.Theme.Ground)) && xifez != null) xifez.LookChanged(); }
         void ToggleLook() { Loaleo.Theme.ToggleNeutral(); LookChanged(); }
 
         // flat switch as in Windows 11
@@ -1062,9 +1049,12 @@ namespace XobApp
                 bool active = look == "graphit" || look == "himmel";
                 XifezApp.Guard.Awake = active; muted = active;
                 LookChanged();
-                foreach (string pg in new[] { "start", "home", "taste", "etsik", "xifez", "settings", "news" })
+                foreach (string pg in new[] { "start", "home", "taste", "etsik", "etsik-battery", "etsik-times", "etsik-rules", "etsik-calendar", "etsik-auto", "etsik-startup", "xifez", "xifez-Zeiten", "xifez-Seiten", "xifez-Animationen", "xifez-Zeit eintippen", "xifez-Kalender", "xifez-Wo", "settings", "news" })
                 {
-                    ShowPage(pg == "taste" ? "home" : pg);
+                    string[] sub = pg.Split('-');
+                    if (sub[0] == "xifez" && xifez != null) xifez.Go(sub.Length > 1 ? sub[1] : "");
+                    ShowPage(pg == "taste" ? "home" : sub[0]);
+                    if (sub[0] == "etsik" && etsik != null) etsik.ShowFor(sub.Length > 1 ? sub[1] : "main");
                     XifezApp.Guard.Awake = active;
                     if (pg == "taste") { rec = "palette"; keyBad = true; keyNote = Shortcuts.Problem("palette", Combo.Parse("Ctrl+C")); }   // a shortcut that is taken
                     Application.DoEvents();
@@ -1073,7 +1063,7 @@ namespace XobApp
                         DrawToBitmap(b, new Rectangle(0, 0, Width, Height));
                         foreach (Control c in Controls)
                             if (c.Visible) using (var cb = new Bitmap(c.Width, c.Height)) { c.DrawToBitmap(cb, new Rectangle(0, 0, c.Width, c.Height)); using (Graphics g = Graphics.FromImage(b)) g.DrawImageUnscaled(cb, c.Location); }
-                        b.Save(Path.Combine(dir, look + "-" + pg + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                        b.Save(Path.Combine(dir, look + "-" + pg.Replace(" ", "") + ".png"), System.Drawing.Imaging.ImageFormat.Png);
                     }
                     rec = null; keyNote = null; keyBad = false;
                 }
@@ -1111,7 +1101,7 @@ namespace XobApp
                 foreach (bool wake in new[] { true, false })
                 {
                     XifezApp.Guard.Awake = wake;
-                    ok("eine Farbe ueberall: " + look + (wake ? ", wach" : ", schlaeft"), XifezApp.Theme.P.Bg == Loaleo.Theme.P.Bg && Pal.Now().Bg == Loaleo.Theme.P.Bg && Active("xifez") == wake);
+                    ok("eine Farbe ueberall: " + look + (wake ? ", wach" : ", schlaeft"), XifezApp.Theme.Ground.ToArgb() == Pal.Now().Bg.ToArgb() && Loaleo.Theme.Ground.Bg.ToArgb() == Pal.Now().Bg.ToArgb() && XifezApp.Theme.P.Bg.ToArgb() == Pal.Now().Card.ToArgb() && Loaleo.Theme.P.Bg.ToArgb() == Pal.Now().Card.ToArgb() && Active("xifez") == wake);
                 }
             }
             ok("Palette ist zuerst aus", !Settings.On("palette"));

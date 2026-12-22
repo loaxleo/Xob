@@ -1321,6 +1321,11 @@ namespace XifezApp
             Key = key; Bg = C(bg); Face = C(face); FaceOn = C(faceOn); Off = C(off); Text = C(text); Muted = C(muted); Accent = C(accent); Knob = C(knob);
         }
         static Color C(string h) { return ColorTranslator.FromHtml(h); }
+        // derselbe Look auf einer Karte
+        public Palette(Palette b, Color bg, Color face, Color faceOn)
+        {
+            Key = b.Key; Bg = bg; Face = face; FaceOn = faceOn; Off = b.Off; Text = b.Text; Muted = b.Muted; Accent = b.Accent; Knob = b.Knob;
+        }
     }
 
     static class Theme
@@ -1350,15 +1355,18 @@ namespace XifezApp
         static int cross, calm;
         static Palette host;   // in Xob: eine Farbe fuer alles, ob Xifez wacht oder schlaeft
         public static Palette P { get { return host ?? (Guard.Awake ? Awake[cross] : Calm[calm]); } }
+        public static Color Ground = Color.Empty, Edge;   // in Xob: Fenster und Kartenrand; P gilt dort fuer die Karte
 
         // Xob gibt den Look vor: "weiss", "graphit" oder eine Farbe; das Kreuz hat immer die gewaehlte Farbe. true = geaendert
-        public static bool Follow(string look, string color)
+        public static bool Follow(string look, string color, Color card, Color edge)
         {
-            Palette was = host; int old = cross;
+            string was = host == null ? "" : host.Key; int old = cross;
             for (int i = 0; i < Awake.Length; i++) if (Awake[i].Key == color) cross = i;
-            host = look == "weiss" ? Calm[0] : look == "graphit" ? Calm[1] : Awake[cross];
+            Palette b = look == "weiss" ? Calm[0] : look == "graphit" ? Calm[1] : Awake[cross];
+            host = new Palette(b, card, Mix(card, b.Text, 0.055f), Mix(card, b.Text, 0.09f));
+            Ground = b.Bg; Edge = edge;
             if (cross != old) Settings.Set("kreuz", Awake[cross].Key);
-            return host != was || cross != old;
+            return host.Key != was || cross != old;
         }
         public static Color CrossColor { get { return Cross[cross]; } }
         // Farbpunkt oben: sanfter Ton der Farbe, wie in Ipmok
@@ -1414,7 +1422,7 @@ namespace XifezApp
         public static float Scale = 1f;
         public static float Zoom = 1f;   // Xob shows the window bigger; the cross on the screen stays its size
         public static int S(float v) { return (int)Math.Round(v * Scale); }
-        public static Font Normal, Bold, Small, SmallBold, Title, Head;
+        public static Font Normal, Bold, Small, SmallBold, Title;
 
         public static void Load()
         {
@@ -1429,7 +1437,7 @@ namespace XifezApp
             }
             Normal = Make("Segoe UI", 13); Bold = Make("Segoe UI Semibold", 13);
             Small = Make("Segoe UI", 11); SmallBold = Make("Segoe UI Semibold", 11);
-            Title = Make("Segoe UI Semibold", 15); Head = Make("Segoe UI Semibold", 20);
+            Title = Make("Segoe UI Semibold", 15);
         }
         static Font Make(string name, float px) { return new Font(name, px * Scale, GraphicsUnit.Pixel); }
 
@@ -1615,10 +1623,19 @@ namespace XifezApp
         DateTime blink = DateTime.Now.AddSeconds(3), versionReset = DateTime.MaxValue, nextUpdate = DateTime.Now.AddMinutes(1);
 
         static int S(float v) { return Theme.S(v); }
+
+        // in Xob: links bleibt das Kreuz, rechts liegt alles andere auf einer Karte
+        int ColX { get { return App.Embedded ? ClientSize.Width - S(323.14f) : 0; } }
+        int ColW { get { return ClientSize.Width - ColX; } }
+        int ColH { get { return ClientSize.Height; } }
+        int Extra { get { return App.Embedded ? Math.Max(0, ColH - S(380)) : 0; } }
+        static int Rad { get { return S(App.Embedded ? 4 : 12); } }
+        static int CloseW { get { return S(App.Embedded ? 0 : 24); } }   // Platz fuer das x
+        bool inCard;   // gerade wird die Karte gezeichnet
         static string T(string de) { return Tx.T(de); }
 
         // alle Texte laufen durch die Uebersetzung (Deutsch oder Englisch)
-        static void Draw(Graphics g, string text, Font f, Rectangle r, Color c, TextFormatFlags fl) { TextRenderer.DrawText(g, T(text), f, r, c, fl); }
+        static void Draw(Graphics g, string text, Font f, Rectangle r, Color c, TextFormatFlags fl) { TextRenderer.DrawText(g, T(text), f, r, c, fl | TextFormatFlags.PreserveGraphicsTranslateTransform); }
         static Size Measure(Graphics g, string text, Font f, Size s, TextFormatFlags fl) { return TextRenderer.MeasureText(g, T(text), f, s, fl); }
 
         // Sprache gewechselt: Menue und Hinweise in den Feldern neu
@@ -1918,10 +1935,11 @@ namespace XifezApp
         // --- Zeichnen ---------------------------------------------------------------
         Rectangle EyeRect { get { Rectangle f = FaceRect; return new Rectangle(f.X + S(80), f.Y + S(95), S(90), S(60)); } }
 
-        Rectangle FaceRect { get { return new Rectangle(S(25), S(38), S(250), S(250)); } }
+        Rectangle FaceRect { get { return App.Embedded ? new Rectangle((S(278.5f) - S(250)) / 2, S(55), S(250), S(250)) : new Rectangle(S(25), S(38), S(250), S(250)); } }
 
         bool Add(string id, Rectangle r, Action a)
         {
+            if (inCard) r.Offset(ColX, 0);
             spots.Add(new Spot { Id = id, R = r, Do = a });
             return hover == id;
         }
@@ -1937,6 +1955,16 @@ namespace XifezApp
         void Switch(Graphics g, int right, int mid, bool on)
         {
             Palette p = Theme.P;
+            if (App.Embedded)
+            {
+                // derselbe flache Schalter wie ueberall in Xob
+                float fh = S(22) * 20 / 24f, fw = 2 * fh, n = fh * (on ? 0.6f : 0.5f);
+                var f = new RectangleF(right - fw, mid - fh / 2, fw, fh);
+                if (on) using (GraphicsPath q = Theme.Round(f, fh / 2)) using (var b = new SolidBrush(p.Accent)) g.FillPath(b, q);
+                else using (GraphicsPath q = Theme.Round(new RectangleF(f.X + 0.5f, f.Y + 0.5f, f.Width - 1, f.Height - 1), (fh - 1) / 2)) using (var pen = new Pen(p.Muted)) g.DrawPath(pen, q);
+                using (var b = new SolidBrush(on ? p.Knob : Theme.Mix(p.Muted, p.Text, 0.55f))) g.FillEllipse(b, on ? f.Right - fh * 0.2f - n : f.X + fh * 0.25f, f.Y + (fh - n) / 2, n, n);
+                return;
+            }
             var r = new RectangleF(right - S(40), mid - S(11), S(40), S(22));
             using (GraphicsPath q = Theme.Round(r, S(11))) using (var b = new SolidBrush(on ? p.Accent : p.Off)) g.FillPath(b, q);
             using (var b = new SolidBrush(on ? p.Knob : p.Face)) g.FillEllipse(b, on ? r.Right - S(19) : r.X + S(3), r.Y + S(3), S(16), S(16));
@@ -1963,7 +1991,20 @@ namespace XifezApp
             g.Clear(p.Bg);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             spots.Clear();
-            int m = S(20), w = ClientSize.Width, head = S(30), top = S(16);
+            int m = S(App.Embedded ? 17 : 20), w = ColW, head = S(30), top = S(16);
+            if (App.Embedded)
+            {
+                g.Clear(Theme.Ground.IsEmpty ? p.Bg : Theme.Ground);
+                Hero(g);
+                using (GraphicsPath c0 = Theme.Round(new RectangleF(ColX + 0.5f, 0.5f, w - 1, ColH - 1), S(7.43f)))
+                {
+                    using (var b = new SolidBrush(p.Bg)) g.FillPath(b, c0);
+                    using (var pen = new Pen(Theme.Edge)) g.DrawPath(pen, c0);
+                }
+                g.TranslateTransform(ColX, 0);
+                inCard = true;
+                if (page == "") { HomeList(g, w); g.ResetTransform(); inCard = false; return; }
+            }
 
             // Kopf
             bool x = !App.Embedded && Add("close", new Rectangle(w - m - S(20), top + S(2), S(26), S(26)), Close);
@@ -1976,8 +2017,8 @@ namespace XifezApp
             }
             if (page == "")
             {
-                string brand = App.Embedded ? App.Name : "loaleo";
-                Font bf = App.Embedded ? Theme.Head : Theme.Bold;   // in Xob as big as its page titles
+                string brand = "loaleo";
+                Font bf = Theme.Bold;
                 int lw = Measure(g, brand, bf, Size.Empty, Base).Width;
                 Draw(g, brand, bf, new Rectangle(m, top, lw + S(4), head), p.Text, Lft);
                 if (!App.Embedded)   // in Xob: light/dark, colour and cross colour are under Settings
@@ -1999,7 +2040,7 @@ namespace XifezApp
                 if (App.Embedded && v == "v" + App.Version) v = "";   // in Xob: version and updates are Xob's
                 bool news = v.EndsWith("installieren");
                 int vw = Measure(g, v, Theme.Small, Size.Empty, Base).Width + S(6);
-                var vr = new Rectangle(w - m - S(24) - vw, top, vw, head);
+                var vr = new Rectangle(w - m - CloseW - vw, top, vw, head);
                 bool vh = v != "" && Add("version", vr, delegate { if (Updater.Available != null) Install(); else Check(true); });
                 Draw(g, v, news ? Theme.SmallBold : Theme.Small, vr, vh ? p.Text : news ? p.Accent : p.Muted, Rgt);
                 Home(g, w);
@@ -2012,7 +2053,7 @@ namespace XifezApp
                 if (version != "v" + App.Version)
                 {
                     // kurze Meldung (Verbinde …, Fehler) auch auf den Unterseiten, links vom ×
-                    var vr = new Rectangle(m + S(110), top, w - 2 * m - S(134), head);
+                    var vr = new Rectangle(m + S(110), top, w - 2 * m - S(110) - CloseW, head);
                     Draw(g, version, Theme.Small, vr, p.Muted, Rgt | TextFormatFlags.EndEllipsis);
                 }
                 else if (page == "Zeiten")
@@ -2020,7 +2061,7 @@ namespace XifezApp
                     // oben rechts: Kalender verbinden oder der verbundene Kalender
                     string k = Linked ? Zeiten.CalendarName : "Kalender";
                     int kw = Measure(g, k, Theme.Small, Size.Empty, Base).Width + S(6);
-                    var kr = new Rectangle(w - m - S(24) - kw, top, kw, head);   // links vom ×
+                    var kr = new Rectangle(w - m - CloseW - kw, top, kw, head);   // links vom ×
                     Draw(g, k, Theme.SmallBold, kr, Add("kal", kr, delegate { Go("Kalender"); }) ? p.Text : p.Muted, Rgt);
                 }
                 switch (page)
@@ -2038,7 +2079,54 @@ namespace XifezApp
                     default: SitesPage(g, m, w); break;
                 }
             }
+            if (App.Embedded) { g.ResetTransform(); inCard = false; }
             if (!round && !App.Embedded) using (var pen = new Pen(p.Off)) g.DrawRectangle(pen, 0, 0, w - 1, ClientSize.Height - 1);
+        }
+
+        // in Xob, links: Kreuz und Zustand, immer da
+        void Hero(Graphics g)
+        {
+            Palette p = Theme.P;
+            Rectangle f = FaceRect;
+            int w = S(278.5f);
+            Add("kreuz", new Rectangle(f.X + f.Width / 2 - S(75), f.Y + f.Height / 2 - S(75), S(150), S(150)), Guard.Click);
+            if (down == "kreuz") f.Offset(0, S(2));
+            if (face >= 0 && faces[face] != null) g.DrawImageUnscaled(faces[face], f.Location);
+            if (face == 0) Pupils(g, f);
+            Draw(g, Guard.State, Theme.Title, new Rectangle(0, S(289), w, S(26)), p.Text, Mid);
+            bool note = page == "" && version != "v" + App.Version;   // kurze Meldung
+            var hr = new Rectangle(S(20), S(312), w - S(40), S(24));
+            bool hh = !note && Guard.State == "Schläft" && !Guard.Off && Add("wo", hr, delegate { Go("Wo"); });
+            Draw(g, note ? version : Guard.Hint, Theme.Small, hr, hh ? p.Text : p.Muted, Mid | TextFormatFlags.EndEllipsis);
+        }
+
+        // in Xob, rechts: alles, was Xifez kann, als eine Liste (auch was hinter "Mehr" lag)
+        void HomeList(Graphics g, int w)
+        {
+            Palette p = Theme.P;
+            int acts = 0;
+            for (int i = 0; i < Acts.Names.Length; i++) if (Guard.ActOn(i)) acts++;
+            int n = 0, rows = 8, e = S(3), ih = ColH - 2 * e, pad = S(17);
+            Action<string, string, int, Action> row = delegate(string text, string value, int on, Action act)
+            {
+                int y = e + ih * n / rows, h = e + ih * (n + 1) / rows - y;
+                var r = new Rectangle(e, y, w - 2 * e, h);
+                if (Add("h" + text, r, act)) using (GraphicsPath q = Theme.Round(new RectangleF(r.X + 1, r.Y + S(4), r.Width - 2, r.Height - 2 * S(4)), S(4))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
+                if (n > 0) using (var pen = new Pen(Theme.Mix(p.Bg, p.Text, 0.065f))) g.DrawLine(pen, e, y, w - e - 1, y);
+                int right = w - pad;
+                if (on >= 0) { Switch(g, right, y + h / 2, on == 1); right -= S(48); }
+                else if (!string.IsNullOrEmpty(value)) { int vw = Measure(g, value, Theme.Small, Size.Empty, Base).Width + S(2); Draw(g, value, Theme.Small, new Rectangle(right - vw, y, vw, h), p.Muted, Rgt); right -= vw + S(10); }
+                Draw(g, text, Theme.Normal, new Rectangle(pad, y, right - pad, h), p.Text, Lft);
+                n++;
+            };
+            row("Pomodoro", null, Guard.Pomo ? 1 : 0, Guard.TogglePomodoro);
+            row("Zeiten", Linked ? Zeiten.CalendarName : null, -1, delegate { Go("Zeiten"); });
+            row("Wo", Guard.Everywhere ? "überall" : "Lern-WLAN", -1, delegate { Go("Wo"); });
+            row("Wie streng", "Social Media " + (Guard.SocialIndex == 0 ? "" : "nach ") + Limit(Guard.Social[Guard.SocialIndex]), -1, delegate { Go("Wie streng"); });
+            row("Animationen", acts + " von " + Acts.Names.Length, -1, delegate { Go("Animationen"); });
+            row("Seiten", null, -1, delegate { Go("Seiten"); });
+            row("Browser", Bridge.Connected ? "verbunden" : null, -1, delegate { Go("Browser"); });
+            row("Ipmok-Fokus mitschalten", null, Guard.Flag("etsik") ? 1 : 0, delegate { Guard.Flip("etsik"); Guard.Refresh(); });
         }
 
         void Home(Graphics g, int w)
@@ -2054,7 +2142,7 @@ namespace XifezApp
             var hr = new Rectangle(S(60), S(290), w - S(120), S(26));
             bool hh = Guard.State == "Schläft" && !Guard.Off && Add("wo", hr, delegate { Go("Wo"); });
             Draw(g, Guard.Hint, Theme.Small, hr, hh ? p.Text : p.Muted, Mid | TextFormatFlags.EndEllipsis);
-            int y = ClientSize.Height - S(46), c = (w - S(30)) / 3;
+            int y = ColH - S(46), c = (w - S(30)) / 3;
             Link(g, "Pomodoro", new Rectangle(S(15), y, c, S(30)), Guard.TogglePomodoro, Guard.Pomo);
             Link(g, "Zeiten", new Rectangle(S(15) + c, y, c, S(30)), delegate { Go("Zeiten"); }, false);
             Link(g, "Mehr", new Rectangle(S(15) + 2 * c, y, c, S(30)), delegate { Go("Mehr"); }, false);
@@ -2083,8 +2171,9 @@ namespace XifezApp
                 }
         }
 
-        void Go(string name)
+        public void Go(string name)
         {
+            if (App.Embedded && name == "Mehr") name = "";   // steht in Xob alles in der Liste
             page = name; hover = null;
             typer.Visible = name == "Seiten";
             from.Visible = till.Visible = name == "Zeit eintippen";
@@ -2140,7 +2229,7 @@ namespace XifezApp
             Palette p = Theme.P;
             var r = new Rectangle(m - S(10), y - S(20), w - 2 * m + S(20), S(40));
             if (Add("o" + text, r, a))
-                using (GraphicsPath q = Theme.Round(r, S(12))) using (var b = new SolidBrush(down == "o" + text ? p.FaceOn : p.Face)) g.FillPath(b, q);
+                using (GraphicsPath q = Theme.Round(r, Rad)) using (var b = new SolidBrush(down == "o" + text ? p.FaceOn : p.Face)) g.FillPath(b, q);
             Label(g, text, m, y, S(120), false);
             Draw(g, value, Theme.Small, new Rectangle(w - m - S(130), y - S(20), S(130), S(40)), p.Muted, Rgt | TextFormatFlags.EndEllipsis);
         }
@@ -2150,7 +2239,7 @@ namespace XifezApp
             Palette p = Theme.P;
             var r = new Rectangle(m - S(10), y - S(20), w - 2 * m + S(20), S(40));
             if (Add("o" + text, r, delegate { Go(text); }))
-                using (GraphicsPath q = Theme.Round(r, S(12))) using (var b = new SolidBrush(down == "o" + text ? p.FaceOn : p.Face)) g.FillPath(b, q);
+                using (GraphicsPath q = Theme.Round(r, Rad)) using (var b = new SolidBrush(down == "o" + text ? p.FaceOn : p.Face)) g.FillPath(b, q);
             Label(g, text, m, y, S(120), false);
             Draw(g, value, Theme.Small, new Rectangle(w - m - S(130), y - S(20), S(130), S(40)), p.Muted, Rgt | TextFormatFlags.EndEllipsis);
         }
@@ -2163,7 +2252,7 @@ namespace XifezApp
         Point dragFrom = new Point(-1, 0), dragTo;          // X = halbe Stunde, Y = Tag
         bool dragOn;
 
-        RectangleF Grid { get { return new RectangleF(S(50), S(84), ClientSize.Width - S(70), S(196)); } }
+        RectangleF Grid { get { return new RectangleF(S(50), S(84), ColW - S(App.Embedded ? 67 : 70), S(196) + Extra); } }
         float Col { get { return Grid.Width / 7f; } }
 
         Point Slot(Point q)
@@ -2216,8 +2305,8 @@ namespace XifezApp
                 int a = Math.Min(dragFrom.Y, dragTo.Y), b = Math.Max(dragFrom.Y, dragTo.Y);
                 text = T(Days[a]) + (b > a ? "–" + T(Days[b]) : "") + "  " + Day.Text(Math.Min(dragFrom.X, dragTo.X) * 30) + "–" + Day.Text((Math.Max(dragFrom.X, dragTo.X) + 1) * 30) + "  " + T(dragOn ? "Zeit" : "frei");
             }
-            Draw(g, text, dragFrom.X >= 0 ? Theme.Bold : Theme.Small, new Rectangle(m, S(288), w - 2 * m, S(24)), dragFrom.X >= 0 ? p.Text : p.Muted, Mid);
-            int y = ClientSize.Height - S(46), k = (w - S(30)) / 3;
+            Draw(g, text, dragFrom.X >= 0 ? Theme.Bold : Theme.Small, new Rectangle(m, S(288) + Extra, w - 2 * m, S(24)), dragFrom.X >= 0 ? p.Text : p.Muted, Mid);
+            int y = ColH - S(46), k = (w - S(30)) / 3;
             if (linked) { Link(g, "Heute frei", new Rectangle(m, y, w - 2 * m, S(30)), delegate { Guard.FreeToday = !Guard.FreeToday; }, Guard.FreeToday); return; }
             Link(g, "Heute frei", new Rectangle(S(15), y, k, S(30)), delegate { Guard.FreeToday = !Guard.FreeToday; }, Guard.FreeToday);
             Link(g, "Eintippen", new Rectangle(S(15) + k, y, k, S(30)), delegate { Go("Zeit eintippen"); }, false);
@@ -2254,7 +2343,7 @@ namespace XifezApp
             if (all.Count == 0) Draw(g, "Noch keine Zeiten", Theme.Small, new Rectangle(m, y - S(12), w - 2 * m, S(24)), p.Muted, Lft);
             foreach (Block b in all)
             {
-                if (y > ClientSize.Height - S(70)) break;
+                if (y > ColH - S(70)) break;
                 Block bb = b;
                 var minus = new Rectangle(m - S(10), y - S(16), S(30), S(32));
                 Draw(g, "−", Theme.Title, minus, Add("bx" + b.From + b.To + b.DaysText, minus, delegate { Remove(bb); }) ? p.Text : p.Muted, Mid);
@@ -2262,17 +2351,18 @@ namespace XifezApp
                 Draw(g, b.DaysText, Theme.Small, new Rectangle(m + S(128), y - S(16), w - 2 * m - S(128), S(32)), p.Muted, Rgt);
                 y += S(32);
             }
-            Link(g, "Hinzufügen", new Rectangle(m, ClientSize.Height - S(50), w - 2 * m, S(40)), AddTime, true);
+            Link(g, "Hinzufügen", new Rectangle(m, ColH - S(50), w - 2 * m, S(40)), AddTime, true);
         }
 
         void Field(Graphics g, TextBox t, Rectangle box)
         {
             Palette p = Theme.P;
-            using (GraphicsPath q = Theme.Round(box, S(12))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
+            using (GraphicsPath q = Theme.Round(box, Rad)) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
             if (t.BackColor != p.Face) t.BackColor = p.Face;
             if (t.ForeColor != p.Text) t.ForeColor = p.Text;
             int th = t.PreferredHeight;
             var tb = new Rectangle(box.X + S(10), box.Y + (box.Height - th) / 2, box.Width - S(20), th);
+            if (inCard) tb.Offset(ColX, 0);
             if (t.Bounds != tb) t.Bounds = tb;
         }
 
@@ -2363,7 +2453,7 @@ namespace XifezApp
         {
             Palette p = Theme.P;
             const TextFormatFlags wrap = TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
-            int bottom = ClientSize.Height - S(50);
+            int bottom = ColH - S(50);
             if (Linked)
             {
                 string name = Zeiten.CalendarName;
@@ -2471,7 +2561,7 @@ namespace XifezApp
             else if (Settings.Int("geoeffnet", 0) <= 5)
             {
                 // die ersten paar Male: leise Hinweis auf die andere App
-                var r = new Rectangle(m, ClientSize.Height - S(44), w - 2 * m, S(30));
+                var r = new Rectangle(m, ColH - S(44), w - 2 * m, S(30));
                 Draw(g, "Auch von loaleo: Ipmok, für einen ruhigen Laptop ›", Theme.Small, r,
                     Add("etsik", r, delegate { Web("https://github.com/loaxleo/Xob#readme"); }) ? Theme.P.Text : Theme.P.Muted, Mid);
             }
@@ -2528,7 +2618,7 @@ namespace XifezApp
                 Draw(g, lines[i], Theme.Small, new Rectangle(m, y, tw, h + S(2)), i == 0 ? p.Text : p.Muted, wrap);
                 y += h + S(i == 0 ? 10 : 6);
             }
-            if (!Bridge.Connected) Link(g, "Los", new Rectangle(m, ClientSize.Height - S(50), w - 2 * m, S(40)), ExtStart, true);
+            if (!Bridge.Connected) Link(g, "Los", new Rectangle(m, ColH - S(50), w - 2 * m, S(40)), ExtStart, true);
         }
 
         void Where(Graphics g, int m, int w)
@@ -2581,11 +2671,12 @@ namespace XifezApp
             Palette p = Theme.P;
             // Eingabefeld oben, mit "+" daneben
             var box = new Rectangle(m - S(10), S(56), w - 2 * m - S(24), S(36));
-            using (GraphicsPath q = Theme.Round(box, S(12))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
+            using (GraphicsPath q = Theme.Round(box, Rad)) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
             if (typer.BackColor != p.Face) typer.BackColor = p.Face;
             if (typer.ForeColor != p.Text) typer.ForeColor = p.Text;
             int th = typer.PreferredHeight;
             Rectangle tb = new Rectangle(box.X + S(10), box.Y + (box.Height - th) / 2, box.Width - S(20), th);
+            if (inCard) tb.Offset(ColX, 0);
             if (typer.Bounds != tb) typer.Bounds = tb;
             var plus = new Rectangle(box.Right, box.Y, w - m + S(10) - box.Right, box.Height);
             Draw(g, "+", Theme.Title, plus, Add("plus", plus, AddTyped) ? p.Text : p.Muted, Mid);
@@ -2594,7 +2685,7 @@ namespace XifezApp
             int y = S(122);
             if (recent.Count == 0) Draw(g, "Noch nichts geschlossen", Theme.Normal, new Rectangle(m, y - S(20), w - 2 * m, S(40)), p.Muted, Lft);
             foreach (string host in recent) { SiteRow(g, host, m, w, y); y += S(44); }
-            int bottom = ClientSize.Height - S(50);
+            int bottom = ColH - S(50);
             Link(g, "Offene Fenster", new Rectangle(m, bottom, w / 2 - m, S(40)), FindOpen, true);
             Link(g, "Ausgenommen", new Rectangle(w / 2, bottom, w / 2 - m, S(40)), delegate { Go("Ausgenommen"); }, false);
         }
@@ -2610,16 +2701,16 @@ namespace XifezApp
                     new Rectangle(m, S(60), w - 2 * m, S(48)), p.Muted, TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
             foreach (string host in list)
             {
-                if (y > ClientSize.Height - S(80)) break;
+                if (y > ColH - S(80)) break;
                 string site = host, id = "a" + site;
                 var r = new Rectangle(m - S(10), y - S(20), w - 2 * m + S(20), S(40));
                 if (Add(id, r, delegate { Guard.Exempt(site, false); }))
-                    using (GraphicsPath q = Theme.Round(r, S(12))) using (var b = new SolidBrush(down == id ? p.FaceOn : p.Face)) g.FillPath(b, q);
+                    using (GraphicsPath q = Theme.Round(r, Rad)) using (var b = new SolidBrush(down == id ? p.FaceOn : p.Face)) g.FillPath(b, q);
                 Label(g, site, m, y, w - 2 * m - S(90), false);
                 Draw(g, "zurückholen", Theme.Small, new Rectangle(w - m - S(90), y - S(20), S(90), S(40)), p.Muted, Rgt);
                 y += S(44);
             }
-            Link(g, "Alle Seiten", new Rectangle(m, ClientSize.Height - S(50), w - 2 * m, S(40)), delegate
+            Link(g, "Alle Seiten", new Rectangle(m, ColH - S(50), w - 2 * m, S(40)), delegate
             {
                 try { Process.Start("notepad.exe", "\"" + Guard.SitesFile + "\""); } catch (Exception ex) { App.Log("liste", ex); }
             }, false);
@@ -2640,7 +2731,7 @@ namespace XifezApp
                 Kind want = Guard.Next(site);
                 if (want == kind) Say("Steht in «Alle Seiten» als Gruppe", 5);    // z. B. von "uni-*" erlaubt
             }))
-                using (GraphicsPath q = Theme.Round(r, S(12))) using (var b = new SolidBrush(down == id ? p.FaceOn : p.Face)) g.FillPath(b, q);
+                using (GraphicsPath q = Theme.Round(r, Rad)) using (var b = new SolidBrush(down == id ? p.FaceOn : p.Face)) g.FillPath(b, q);
             int icon = w - m - S(24), tw = Measure(g, what, Theme.Small, Size.Empty, Base).Width + S(2);
             Draw(g, what, Theme.Small, new Rectangle(icon - S(8) - tw, y - S(20), tw, S(40)), open ? p.Muted : p.Text, Rgt);
             // "−": zaehlt nie mehr (falsch erkannt, falsche Gruppe)
@@ -2692,13 +2783,14 @@ namespace XifezApp
             int y = S(76);
             foreach (string host in open)
             {
-                if (y > ClientSize.Height - S(40)) break;
+                if (y > ColH - S(40)) break;
                 SiteRow(g, host, m, w, y);
                 y += S(44);
             }
         }
 
         // --- Maus und Tasten ----------------------------------------------------------
+        Point InCard(Point q) { return new Point(q.X - ColX, q.Y); }
         Spot At(Point q)
         {
             for (int i = spots.Count - 1; i >= 0; i--) if (spots[i].R.Contains(q)) return spots[i];
@@ -2707,10 +2799,10 @@ namespace XifezApp
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (dragFrom.X >= 0) { Point q = Slot(e.Location); if (q != dragTo) { dragTo = q; Invalidate(); } return; }
+            if (dragFrom.X >= 0) { Point q = Slot(InCard(e.Location)); if (q != dragTo) { dragTo = q; Invalidate(); } return; }
             Spot s = At(e.Location);
             string id = s == null ? null : s.Id;
-            if (page == "Zeiten" && !Linked && Grid.Contains(e.Location)) { hover = null; Cursor = Cursors.Cross; return; }
+            if (page == "Zeiten" && !Linked && Grid.Contains(InCard(e.Location))) { hover = null; Cursor = Cursors.Cross; return; }
             if (id != hover || Cursor == Cursors.Cross) { hover = id; Cursor = s == null ? Cursors.Default : Cursors.Hand; Invalidate(); }
             base.OnMouseMove(e);
         }
@@ -2722,9 +2814,9 @@ namespace XifezApp
             if (e.Button == MouseButtons.Left)
             {
                 Spot s = At(e.Location);
-                if (page == "Zeiten" && !Linked && Grid.Contains(e.Location))
+                if (page == "Zeiten" && !Linked && Grid.Contains(InCard(e.Location)))
                 {
-                    dragFrom = dragTo = Slot(e.Location);
+                    dragFrom = dragTo = Slot(InCard(e.Location));
                     dragOn = !Guard.Plan(dragFrom.Y).S[dragFrom.X];
                     Invalidate();
                 }

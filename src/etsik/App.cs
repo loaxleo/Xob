@@ -1016,6 +1016,21 @@ namespace Loaleo
         public static Color Led { get { return P.Accent; } }
 
         public static Palette P = All["himmel"];
+        // in Xob: Ground is the window, P the same look on a card (as on Xob's start page)
+        public static Palette Ground = All["himmel"];
+        static void Apply(string key) { Ground = All[key]; P = App.Embedded ? OnCard(Ground) : Ground; }
+        public static Color CardOf(Palette b) { return b.Key == "graphit" ? Mix(b.Bg, Color.White, 0.035f) : Mix(b.Face, Color.White, b.Key == "weiss" ? 0.7f : 0.22f); }
+        public static Color EdgeOf(Palette b) { return Mix(b.Bg, b.Text, b.Key == "graphit" ? 0.08f : 0.1f); }
+        public static Color LineOf(Color card, Color text) { return Mix(card, text, 0.065f); }
+        static Palette OnCard(Palette b)
+        {
+            Color card = CardOf(b);
+            return new Palette
+            {
+                Key = b.Key, Bg = card, Face = Mix(card, b.Text, 0.055f), FaceOn = Mix(card, b.Text, 0.09f), ShadowDark = b.ShadowDark, ShadowLight = b.ShadowLight, LedOff = b.LedOff,
+                Text = b.Text, Muted = b.Muted, Line = b.LedOff, Hover = Mix(card, b.Text, 0.055f), Raised = b.Raised, Pressed = b.Pressed, Focus = b.Focus, BarFill = b.BarFill, SegActive = b.SegActive, Accent = b.Accent
+            };
+        }
         public static string ColorKey = "himmel";
         public static bool IsDark { get { return P.Key == "graphit"; } }
         public static bool Neutral { get { return P.Key == "graphit" || P.Key == "weiss"; } }
@@ -1023,7 +1038,7 @@ namespace Loaleo
         static void Set(string key)
         {
             if (!All.ContainsKey(key)) key = ColorKey;
-            P = All[key];
+            Apply(key);
             if (!Neutral) { ColorKey = key; Settings.Set("color", key); }
             Settings.Set("theme", key);
         }
@@ -1120,6 +1135,19 @@ namespace Loaleo
         {
             var old = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (App.Embedded)
+            {
+                // the same flat switch as everywhere in Xob
+                float fh = r.Height * 20 / 24f, fw = fh * 2;
+                var f = new RectangleF(r.Right - fw, r.Y + (r.Height - fh) / 2f, fw, fh);
+                Color quiet = Mix(P.Muted, P.Text, 0.55f);
+                if (state == 1) using (var path = Round(f, fh / 2)) using (var b = new SolidBrush(enabled ? Led : P.LedOff)) g.FillPath(b, path);
+                else using (var path = Round(new RectangleF(f.X + 0.5f, f.Y + 0.5f, f.Width - 1, f.Height - 1), (fh - 1) / 2)) using (var pen = new Pen(P.Muted)) g.DrawPath(pen, path);
+                float n = fh * (state == 1 ? 0.6f : 0.5f);
+                using (var b = new SolidBrush(state == 1 ? (Neutral ? Ground.Bg : Color.White) : enabled ? quiet : P.LedOff)) g.FillEllipse(b, state == 1 ? f.Right - fh * 0.2f - n : state == 0 ? f.X + fh * 0.25f : f.X + (fw - n) / 2, f.Y + (fh - n) / 2, n, n);
+                g.SmoothingMode = old;
+                return;
+            }
             Color track = state == 1 ? Led : state == 0 ? P.ShadowDark : Mix(P.Bg, P.ShadowDark, 0.5f);
             if (!enabled) track = Mix(track, P.Bg, 0.5f);
             using (var path = Round(r, r.Height / 2f))
@@ -1138,13 +1166,13 @@ namespace Loaleo
         public static int S(float v) { return (int)Math.Round(v * Scale); }
 
         // in pixels times the Windows scale, like Xifez: text and layout always grow together
-        public static Font Normal, Bold, Small, SmallBold, Title, Big, Head;   // Head: the name inside Xob, as big as its page titles
+        public static Font Normal, Bold, Small, SmallBold, Title, Big;
         static Font Px(string name, float px) { return new Font(name, px * Scale, GraphicsUnit.Pixel); }
         public static void MakeFonts()
         {
             Normal = Px("Segoe UI", 13); Bold = Px("Segoe UI Semibold", 13);
             Small = Px("Segoe UI", 11); SmallBold = Px("Segoe UI Semibold", 11);
-            Title = Px("Segoe UI Semibold", 15); Big = Px("Segoe UI Light", 35); Head = Px("Segoe UI Semibold", 20);
+            Title = Px("Segoe UI Semibold", 15); Big = Px("Segoe UI Light", 35);
         }
 
         public static void Load()
@@ -1167,7 +1195,7 @@ namespace Loaleo
                 }
                 catch { }
             }
-            P = All.ContainsKey(t) ? All[t] : All[ColorKey];
+            Apply(All.ContainsKey(t) ? t : ColorKey);
         }
 
         public const TextFormatFlags Left = TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
@@ -1539,6 +1567,7 @@ namespace Loaleo
         public int Seg = -1;            // -1 none, 0 off, 1 on, 2 unknown
         public int Speaker = 0;         // 0 none, 1 sound on, 2 muted
         public bool Centered = false, Filled = false, BoldTitle = false, Plain = false;
+        public bool List = false, First = false;   // main list in Xob: edge to edge with a thin line above
         bool hover, down;
 
         public Row()
@@ -1575,11 +1604,27 @@ namespace Loaleo
                 return;
             }
 
+            if (List)
+            {
+                if (Enabled && (hover || down)) Theme.Card(g, new RectangleF(1, Theme.S(4), Width - 2, Height - 2 * Theme.S(4)), Theme.S(4), p.Face, false);
+                if (!First) using (var pen = new Pen(Theme.LineOf(p.Bg, p.Text))) g.DrawLine(pen, 0, 0, Width, 0);
+                int li = Theme.S(14), lr = Width - li;
+                if (Seg >= 0) { var q = new Rectangle(lr - Theme.S(40), (Height - Theme.S(22)) / 2, Theme.S(40), Theme.S(22)); Theme.Switch(g, q, Seg, Enabled); lr = q.X - Theme.S(8); }
+                else if (!string.IsNullOrEmpty(RightText))
+                {
+                    int rw = TextRenderer.MeasureText(RightText, Theme.Small, Size.Empty, TextFormatFlags.NoPadding).Width;
+                    TextRenderer.DrawText(g, RightText, Theme.Small, new Rectangle(lr - rw, 0, rw, Height), p.Muted, Theme.Right | TextFormatFlags.NoPadding);
+                    lr -= rw + Theme.S(12);
+                }
+                TextRenderer.DrawText(g, Title, Theme.Normal, new Rectangle(li, 0, lr - li, Height), Enabled ? p.Text : p.Muted, Theme.Left | TextFormatFlags.NoPadding);
+                return;
+            }
+
             // soft card that sinks in when pressed
             int sh = Theme.S(3);
             var card = new RectangleF(Theme.S(1), Theme.S(1), Width - sh - Theme.S(1), Height - sh - Theme.S(1));
             if (down && Enabled) card.Offset(Theme.S(1), Theme.S(1));
-            float rad = Theme.S(12);
+            float rad = Theme.S(App.Embedded ? 4 : 12);
             if (Filled)
             {
                 Color face = down ? p.FaceOn : hover ? Theme.Mix(p.Face, p.ShadowLight, 0.45f) : p.Face;
@@ -2073,7 +2118,7 @@ namespace Loaleo
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            Palette p = Theme.P;
+            Palette p = Theme.Ground;
             Graphics g = e.Graphics;
             g.Clear(p.Bg);
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -2225,7 +2270,7 @@ namespace Loaleo
         protected override void OnPaint(PaintEventArgs e)
         {
             Palette p = Theme.P;
-            e.Graphics.Clear(p.Bg);
+            e.Graphics.Clear(Parent != null ? Parent.BackColor : p.Bg);
             Color c = Accent ? (hover ? Theme.Mix(Theme.Led, p.Text, 0.35f) : Theme.Led) : hover ? p.Text : Muted ? p.Muted : p.Text;
             TextRenderer.DrawText(e.Graphics, Text, TextFont, ClientRectangle, c,
                 Wrap ? (Theme.Wrap | TextFormatFlags.HorizontalCenter) : (Left0 ? Theme.Left : Theme.Center) | TextFormatFlags.EndEllipsis);
@@ -2421,7 +2466,7 @@ namespace Loaleo
             return s ?? new bool[48];
         }
 
-        RectangleF Area { get { return new RectangleF(LabelW, Head, Width - LabelW - Theme.S(10), GridH); } }
+        RectangleF Area { get { return new RectangleF(LabelW, Head, Width - LabelW - Theme.S(10), Height - Head); } }
         float Col { get { return Area.Width / 7f; } }
 
         Point Slot(Point q)
@@ -2765,6 +2810,12 @@ namespace Loaleo
     {
         readonly Panel header = new Panel();
         readonly Panel body = new Panel();
+        // in Xob: the button on the left stays, everything else is on a card on the right
+        readonly Panel hero = new Panel(), page = new Panel();
+        Caption heroSub;
+        string heroHint = "";
+        static int CardW { get { return Theme.S(323.14f); } }
+        int Extra { get { return App.Embedded ? Math.Max(0, body.ClientSize.Height - Theme.S(308)) : 0; } }   // more room than the small window had
         readonly Row quit = new Row();
         readonly Row message = new Row();
         Dial dial;
@@ -2795,7 +2846,7 @@ namespace Loaleo
             // same size and margins as Xifez
             ClientSize = new Size(Theme.S(300), Theme.S(380));
             // content 10 from the edge (row highlights), text and head 20 - exactly as in Xifez
-            Padding = new Padding(Theme.S(10), Theme.S(16), Theme.S(10), Theme.S(16));
+            page.Padding = new Padding(Theme.S(10), Theme.S(16), Theme.S(10), Theme.S(16));
             PlaceWindow();
             Drag.Attach(this);
 
@@ -2848,10 +2899,16 @@ namespace Loaleo
             body.Dock = DockStyle.Fill;
             Drag.Attach(body);
 
-            Controls.Add(body);
-            Controls.Add(message);
-            Controls.Add(header);
+            page.Controls.Add(body);
+            page.Controls.Add(message);
+            page.Controls.Add(header);
             body.BringToFront();
+            Drag.Attach(page);
+            Drag.Attach(hero);
+            Controls.Add(page);
+            if (App.Embedded) Controls.Add(hero); else page.Dock = DockStyle.Fill;
+            Resize += delegate { if (App.Embedded) { LayoutParts(); Rebuild(); } };
+            LayoutParts();
 
             // no keyboard shortcuts: everything by click, like Xifez
             FormClosing += delegate { if (!App.Embedded) SavePosition(); };
@@ -2877,6 +2934,20 @@ namespace Loaleo
             timer.Start();
 
             CheckForUpdateInBackground();
+        }
+
+        void LayoutParts()
+        {
+            if (!App.Embedded) return;
+            int e = Theme.S(3), x = ClientSize.Width - CardW;
+            page.SetBounds(x + e, e, CardW - 2 * e, ClientSize.Height - 2 * e);
+            hero.SetBounds(0, 0, Theme.S(278.5f), ClientSize.Height);
+        }
+
+        // Xob's pictures for the automatic test
+        public void ShowFor(string v)
+        {
+            ShowView(v);
         }
 
         // --- pictures of every page (automatic test) ----------------------------------
@@ -2951,7 +3022,17 @@ namespace Loaleo
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.Clear(Theme.P.Bg);
+            e.Graphics.Clear(Theme.Ground.Bg);
+            if (App.Embedded)
+            {
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var path = Theme.Round(new RectangleF(ClientSize.Width - CardW + 0.5f, 0.5f, CardW - 1, ClientSize.Height - 1), Theme.S(7.43f)))
+                {
+                    using (var b = new SolidBrush(Theme.P.Bg)) g.FillPath(b, path);
+                    using (var pen = new Pen(Theme.EdgeOf(Theme.Ground))) g.DrawPath(pen, path);
+                }
+            }
             if (!roundCorners && !App.Embedded)
                 using (var pen = new Pen(Theme.P.ShadowDark)) e.Graphics.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
         }
@@ -2960,8 +3041,8 @@ namespace Loaleo
         {
             Palette p = Theme.P;
             e.Graphics.Clear(p.Bg);
-            if (view != "main") return;
-            TextRenderer.DrawText(e.Graphics, App.Brand, App.Embedded ? Theme.Head : Theme.Bold, new Rectangle(HeadInset, 0, header.Width, header.Height), p.Text, Theme.Left | TextFormatFlags.NoPadding);
+            if (view != "main" || App.Embedded) return;
+            TextRenderer.DrawText(e.Graphics, App.Brand, Theme.Bold, new Rectangle(HeadInset, 0, header.Width, header.Height), p.Text, Theme.Left | TextFormatFlags.NoPadding);
         }
 
         // main: name, switches, numbers; other pages: "‹ title" (back) and close
@@ -2970,7 +3051,7 @@ namespace Loaleo
             bool main = view == "main";
             modeButton.Visible = colorButton.Visible = main && !App.Embedded;   // in Xob: under Settings
             // like Xifez: only the version up there, plus the battery (a click opens its history)
-            statBattery.Visible = main && batteryShown;
+            statBattery.Visible = main && batteryShown && !App.Embedded;
             backLink.Visible = !main;
             backLink.Text = "\u2039  " + (pageTitle ?? "");
             versionLink.Visible = (main && !App.Embedded) || versionNote != null;   // version on the main screen; short messages everywhere (in Xob: Xob shows it)
@@ -2995,6 +3076,7 @@ namespace Loaleo
             versionLink.TextFont = news ? Theme.SmallBold : Theme.Small;
             LayoutHeader();
             versionLink.Invalidate();
+            if (heroSub != null && !heroSub.IsDisposed) heroSub.Text = view == "main" && versionNote != null ? versionNote : heroHint;   // in Xob the main page has no head
         }
         void VersionNote(string text, int seconds)
         {
@@ -3014,7 +3096,7 @@ namespace Loaleo
 
         void LayoutHeader()
         {
-            int h = header.Height, b = Theme.S(26), hx = HeadInset;
+            int h = header.Height, b = App.Embedded ? 0 : Theme.S(26), hx = HeadInset;   // b: room for the x
             int bw = TextRenderer.MeasureText(backLink.Text ?? "", Theme.SmallBold).Width + Theme.S(10);
             backLink.SetBounds(hx - Theme.S(2), 0, bw, h);
             int vw = TextRenderer.MeasureText(versionLink.Text, versionLink.TextFont).Width + Theme.S(8);
@@ -3045,7 +3127,7 @@ namespace Loaleo
                 }
             }
             catch (Exception ex) { App.Log("battery-stat", ex); }
-            statBattery.Visible = batteryShown && view == "main";
+            statBattery.Visible = batteryShown && view == "main" && !App.Embedded;
             LayoutHeader();
             foreach (Control c in header.Controls) c.Invalidate();
         }
@@ -3071,8 +3153,9 @@ namespace Loaleo
 
         void ApplyTheme()
         {
-            BackColor = Theme.P.Bg;
-            header.BackColor = body.BackColor = Theme.P.Bg;
+            BackColor = Theme.Ground.Bg;
+            header.BackColor = body.BackColor = page.BackColor = Theme.P.Bg;
+            hero.BackColor = Theme.Ground.Bg;
             LayoutHeader();
             Invalidate(true);
         }
@@ -3161,6 +3244,7 @@ namespace Loaleo
 
         void ShowView(string name)
         {
+            if (App.Embedded && name == "settings") name = "main";   // its entries are on the main page
             view = name;
             Rebuild();
         }
@@ -3169,8 +3253,15 @@ namespace Loaleo
         {
             body.SuspendLayout();
             while (body.Controls.Count > 0) body.Controls[0].Dispose();
+            if (App.Embedded)
+            {
+                bool list = view == "main";
+                header.Visible = !list;
+                page.Padding = list ? new Padding(0) : new Padding(Theme.S(4), Theme.S(13), Theme.S(4), Theme.S(13));
+                page.PerformLayout();
+            }
             y = Theme.S(10);
-            dial = null;
+            if (!App.Embedded) dial = null;
             pageTitle = null;
             backAction = null;
             switch (view)
@@ -3189,6 +3280,7 @@ namespace Loaleo
                 case "job": BuildJob(); break;
                 default: BuildMain(); break;
             }
+            if (App.Embedded && view != "main" && (dial == null || view == "job")) BuildHero(null);
             body.ResumeLayout();
             UpdateHeaderMode();
             // the focused row may have been removed -> keep the keyboard on the window
@@ -3207,6 +3299,7 @@ namespace Loaleo
             }
             catch { }
             UpdateStats();
+            if (App.Embedded) { BuildList(freeGb, used); return; }
 
             int w = body.ClientSize.Width;
             y = Theme.S(10);
@@ -3268,10 +3361,86 @@ namespace Loaleo
                 l.Text = names[n];
                 l.Click += acts[n];
                 l.Accent = hogs && n == 1;
-                int mid = Theme.S(15) + col / 2 + n * col - Padding.Left;
+                int mid = Theme.S(15) + col / 2 + n * col - page.Padding.Left;
                 l.SetBounds(mid - widths[n] / 2, top, widths[n], h);
                 l.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
                 body.Controls.Add(l);
+            }
+        }
+
+        // --- in Xob: the button on the left, always there ---------------------------------------
+        void BuildHero(string hint)
+        {
+            hero.SuspendLayout();
+            while (hero.Controls.Count > 0) hero.Controls[0].Dispose();
+            int w = hero.Width, dy = Theme.S(180);   // middle of the button = middle of the cross in Xifez
+            dial = new Dial();
+            dial.Click += delegate { ToggleFocus(); };
+            dial.SetBounds((w - Theme.S(214)) / 2, dy - Theme.S(107), Theme.S(214), Theme.S(214));
+            focusLabel = new Caption(false);
+            focusLabel.TextFont = Theme.Title;
+            focusLabel.SetBounds(0, dy + Theme.S(105) + Theme.S(4), w, Theme.S(26));
+            heroHint = hint ?? (Hotkey.Installed ? Hotkey.Text : "");
+            heroSub = new Caption(false);
+            heroSub.Muted = true;
+            heroSub.TextFont = Theme.Small;
+            heroSub.SetBounds(0, focusLabel.Top + Theme.S(23), w, Theme.S(24));
+            hero.Controls.Add(dial); hero.Controls.Add(focusLabel); hero.Controls.Add(heroSub);
+
+            lastMute = Sound.Muted;
+            UpdateFocusRow();
+            cancelPill = null;
+            if (MainJobActive)
+            {
+                heroHint = "";
+                UpdateMainJob();
+                if (job.Kind == "cleanup" && !job.Finished && !job.Cancelling && job.AnswerPath != null)
+                {
+                    cancelPill = new Pill();
+                    cancelPill.Text = L.T("job.cancel");
+                    cancelPill.Click += delegate { job.Cancel(); focusLabel.Text = L.T("job.cancelling"); cancelPill.Enabled = false; };
+                    int pw = TextRenderer.MeasureText(cancelPill.Text, Theme.Bold).Width + Theme.S(48);
+                    cancelPill.SetBounds((w - pw) / 2, heroSub.Top, pw, Theme.S(38));
+                    hero.Controls.Add(cancelPill);
+                    cancelPill.BringToFront();
+                }
+                doneLaidOut = job.Finished;
+            }
+            heroSub.Text = heroHint;
+            hero.ResumeLayout();
+        }
+
+        // everything Ipmok can do, as one list: what was behind "Mehr" included
+        void BuildList(double freeGb, float used)
+        {
+            bool toCleanup;
+            BuildHero(Hints.Current(freeGb, used, out toCleanup));
+            bool running = MainJobActive && !job.Finished;   // nothing else while it runs
+            bool hogs = DateTime.UtcNow < hogsUntil && runQueue.Count == 0;   // just cleaned up: what else takes room?
+            int n = Rules.ActiveCount();
+            var rows = new List<Row>();
+            Action<string, string, int, EventHandler> add = delegate(string title, string right, int seg, EventHandler act)
+            {
+                var r = new Row { List = true, First = rows.Count == 0, Title = title, RightText = right, Seg = seg, Enabled = !running };
+                r.Click += act;
+                rows.Add(r);
+            };
+            add(L.T("link.check"), null, -1, delegate { StartCheck(); });
+            add(L.T(hogs ? "link.hogs" : "link.cleanup"), freeGb > 0 ? L.F("main.free", Math.Round(freeGb)) : null, -1, delegate { if (hogs) ShowHogs(); else StartCleanup(); });
+            if (batteryShown) add(L.T("main.battery"), statBattery.Number + " %", -1, delegate { ShowBattery(); });
+            add(L.T("main.startup"), null, -1, delegate { ShowStartup(); });
+            add(L.T("set.rules"), n > 0 ? L.F("set.rules.active", n) : L.T("set.off"), -1, delegate { ShowMessage(null); ShowView("rules"); });
+            add(L.T("set.times"), Zeiten.Calendar != null ? CalendarName() : Zeiten.HasWeek ? null : L.T("set.off"), -1, delegate { ShowMessage(null); ShowView("times"); });
+            add(L.T("set.auto"), null, -1, delegate { ShowMessage(null); ShowView("auto"); });
+            Row x = null;
+            add(L.T("set.xifez"), null, Partner.On ? 1 : 0, delegate { Settings.Set("xifez", Partner.On ? "0" : "1"); x.Seg = Partner.On ? 1 : 0; x.Invalidate(); });
+            x = rows[rows.Count - 1];
+            int h = body.ClientSize.Height;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                int top = h * i / rows.Count;
+                rows[i].SetBounds(0, top, body.ClientSize.Width, h * (i + 1) / rows.Count - top);
+                body.Controls.Add(rows[i]);
             }
         }
 
@@ -3333,7 +3502,7 @@ namespace Loaleo
 
         List<StartupItem> startupItems = new List<StartupItem>();
         int startupPage;
-        const int StartupPerPage = 4;
+        static int StartupPerPage { get { return App.Embedded ? 5 : 4; } }
 
         void ShowStartup()
         {
@@ -3628,7 +3797,7 @@ namespace Loaleo
             FillChart(chart);
             if (chart.Values.Count >= 2)
             {
-                Add(chart, Theme.S(92), Theme.S(8));
+                Add(chart, Theme.S(92) + Extra, Theme.S(8));
                 chart.SetBounds(Theme.S(10), chart.Top, body.ClientSize.Width - Theme.S(20), chart.Height);
             }
             else AddNote(L.T(batteryLoading ? "bat.loading" : "bat.nohistory"), Theme.S(14));
@@ -3724,7 +3893,7 @@ namespace Loaleo
             bool linked = Zeiten.Calendar != null;
             var grid = new WeekGrid();
             grid.ReadOnly = linked;
-            Add(grid, WeekGrid.Needed, Theme.S(4));
+            Add(grid, WeekGrid.Needed + Extra, Theme.S(4));
             var note = new Caption(false);
             note.Muted = true;
             note.TextFont = Theme.Small;
@@ -3741,7 +3910,7 @@ namespace Loaleo
         // links at the bottom, in equal columns like the main screen (and like Xifez)
         void BottomLinks(string[] names, EventHandler[] acts)
         {
-            int n = names.Length, col = (ClientSize.Width - Theme.S(30)) / 3, h = Theme.S(30), top = body.ClientSize.Height - h;
+            int n = names.Length, col = (page.ClientSize.Width - Theme.S(30)) / 3, h = Theme.S(30), top = body.ClientSize.Height - h;
             int start = Theme.S(15) + (3 - n) * col / 2;
             for (int i = 0; i < n; i++)
             {
@@ -3751,7 +3920,7 @@ namespace Loaleo
                 l.Text = names[i];
                 l.Click += acts[i];
                 int lw = TextRenderer.MeasureText(names[i], Theme.Bold).Width + Theme.S(8);
-                int mid = start + col / 2 + i * col - Padding.Left;
+                int mid = start + col / 2 + i * col - page.Padding.Left;
                 l.SetBounds(mid - lw / 2, top, lw, h);
                 l.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
                 body.Controls.Add(l);
