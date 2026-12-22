@@ -995,8 +995,13 @@ namespace XifezApp
             return last = on[rnd.Next(on.Count)];
         }
 
+        public static volatile bool Stopped;   // Xob: Xifez turned off - watch nothing
+        static bool started;
         public static void Start()
         {
+            Stopped = false;
+            if (started) return;
+            started = true;
             var th = new Thread(Loop) { IsBackground = true, Name = "Waechter" };
             th.SetApartmentState(ApartmentState.MTA);
             th.Start();
@@ -1023,7 +1028,7 @@ namespace XifezApp
                         Zeiten.RefreshSoon();               // Kalender, hoechstens einmal pro Stunde
                     }
                     Refresh();
-                    if (!Awake) { counter.Clear(); continue; }
+                    if (!Awake || Stopped) { counter.Clear(); continue; }
 
                     Page p = browser.Current();
                     if (p == null || p.Host == null) continue;
@@ -1589,6 +1594,7 @@ namespace XifezApp
         List<string> open;                                  // gerade offene Seiten, null = sucht noch
         double lookX, lookY;                                // Blick, -1 bis 1
         readonly NotifyIcon tray = new NotifyIcon();
+        public void TrayVisible(bool on) { tray.Visible = on; }   // Xob: Xifez off, no icon by the clock
         string page = "", hover, down, version = "v" + App.Version, lastState, lastHint;
         int face = -1;
         Notice notice;

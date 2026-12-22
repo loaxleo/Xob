@@ -68,7 +68,8 @@ namespace XobApp
             catch (Exception ex) { Xob.Log("einstellungen", ex); }
         }
         public static string Get(string k, string d) { Read(); string v; return all.TryGetValue(k, out v) ? v : d; }
-        public static bool On(string k) { return Get(k, "0") == "1"; }
+        public static bool All;   // pictures for the automatic test: every app shown, nothing saved
+        public static bool On(string k) { return All || Get(k, "0") == "1"; }
         public static void Set(string k, string v)
         {
             Read();
@@ -112,7 +113,7 @@ namespace XobApp
     // colours: on the Xifez page those of Xifez (tinted while it is awake), otherwise those of Ipmok
     class Pal
     {
-        public Color Bg, Face, Dark, Light, Off, Text, Muted, Accent, Line;
+        public Color Bg, Face, Dark, Off, Text, Muted, Accent, Line;
         static Color Mix(Color a, Color b, float t) { return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t)); }
         public static Pal Now(bool xifez)
         {
@@ -121,13 +122,13 @@ namespace XobApp
             {
                 XifezApp.Palette x = XifezApp.Theme.P;
                 p.Bg = x.Bg; p.Face = x.Face; p.Off = x.Off; p.Text = x.Text; p.Muted = x.Muted; p.Accent = x.Accent;
-                p.Dark = Mix(x.Bg, Color.Black, 0.18f); p.Light = Mix(x.Face, Color.White, 0.45f);
+                p.Dark = Mix(x.Bg, Color.Black, 0.18f);
             }
             else
             {
                 Loaleo.Palette e = Loaleo.Theme.P;
                 p.Bg = e.Bg; p.Face = e.Face; p.Off = e.LedOff; p.Text = e.Text; p.Muted = e.Muted; p.Accent = e.Accent;
-                p.Dark = e.ShadowDark; p.Light = e.ShadowLight;
+                p.Dark = e.ShadowDark;
             }
             p.Line = Mix(p.Bg, p.Text, 0.09f);
             return p;
@@ -159,7 +160,7 @@ namespace XobApp
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TranslateTransform(r.X, r.Y);
             g.ScaleTransform(r.Width / 100f, r.Height / 100f);
-            if (key == "xob") { Shoebox(g); g.Restore(keep); return; }   // free-standing like the taskbar icon
+            if (key == "xob") { Cube(g); g.Restore(keep); return; }   // free-standing like the taskbar icon
             Fill(g, new RectangleF(0, 0, 100, 100), 22, Ink);
             using (var w = new SolidBrush(Color.White))
             using (var k = new SolidBrush(Ink))
@@ -209,7 +210,7 @@ namespace XobApp
         }
 
         // Xob: a cube, black with a white Y - as plain as Ipmok's knob and Xifez's cross
-        static void Shoebox(Graphics g)
+        static void Cube(Graphics g)
         {
             using (var path = new GraphicsPath())
             {
@@ -399,6 +400,11 @@ namespace XobApp
             Location = pos;
         }
 
+        protected override CreateParams CreateParams
+        {
+            get { CreateParams p = base.CreateParams; p.Style |= 0x20000 | 0x80000; return p; }   // minimise box and system menu: a click on the taskbar button minimises and restores
+        }
+
         protected override void SetVisibleCore(bool value)
         {
             if (still) { still = false; if (!IsHandleCreated) CreateHandle(); value = false; }
@@ -480,15 +486,18 @@ namespace XobApp
                 }
                 else if (k == "xifez")
                 {
-                    if (on) { BootXifez(false); Autostart.On = true; }
-                    else
+                    if (on)
                     {
-                        // Xifez watches from inside Xob: starting Xob again stops it cleanly
+                        if (xifez == null) BootXifez(false); else { XifezApp.Guard.Start(); xifez.TrayVisible(true); }
+                        Autostart.On = true;
+                    }
+                    else if (xifez != null)
+                    {
+                        // Xifez stops watching and its icon by the clock goes; Xob keeps running
+                        XifezApp.Guard.Stopped = true;
+                        xifez.TrayVisible(false);
+                        xifez.Visible = false;
                         Autostart.On = false;
-                        Settings.Set("fenster", Left + ";" + Top);
-                        quitting = true;
-                        Application.Restart();
-                        return;
                     }
                 }
             }
@@ -507,7 +516,7 @@ namespace XobApp
         {
             if (Visible) Settings.Set("fenster", Left + ";" + Top);
             // Xifez keeps watching in the background (icon next to the clock); otherwise Xob ends
-            if (!quitting && e.CloseReason == CloseReason.UserClosing && xifez != null) { e.Cancel = true; Hide(); return; }
+            if (!quitting && e.CloseReason == CloseReason.UserClosing && xifez != null && Settings.On("xifez")) { e.Cancel = true; Hide(); return; }
             base.OnFormClosing(e);
             if (!e.Cancel && e.CloseReason == CloseReason.UserClosing) Application.Exit();
         }
@@ -534,6 +543,7 @@ namespace XobApp
                     {
                         checking = false; updateVersion = v; updateText = text;
                         Invalidate();
+                        if (!now && v != null && Loaleo.Updater.Mode == "auto") InstallUpdate();   // set to "automatic" under Settings
                         if (text != null) { var t = new System.Windows.Forms.Timer { Interval = 4000 }; t.Tick += delegate { t.Stop(); t.Dispose(); updateText = null; Invalidate(); }; t.Start(); }
                     });
                 }
@@ -899,7 +909,7 @@ namespace XobApp
             Show();
             try { BootIpmok(); } catch (Exception ex) { Xob.Log("bilder etsik", ex); }
             try { XifezApp.Theme.Load(); xifez = new XifezApp.MainForm(false); Embed(xifez); } catch (Exception ex) { Xob.Log("bilder xifez", ex); }
-            Settings.Set("etsik", "1"); Settings.Set("xifez", "1"); Settings.Set("trainer", "1"); Settings.Set("prise", "1");
+            Settings.All = true;
             foreach (string look in new[] { "graphit", "weiss" })
             {
                 Loaleo.Theme.Use(look);
@@ -969,6 +979,7 @@ namespace XobApp
                     return 0;
                 }
 
+                if (still && !Settings.On("xifez")) return 0;   // started with Windows, but nothing runs in the background
                 var form = new Shell(still, wake, free);
                 if (mode == "--wach") wake.Set();
                 new Thread(delegate()

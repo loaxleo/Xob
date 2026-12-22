@@ -1,8 +1,12 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
-# Xob 1.0.1 | 22.12.2026 | Neues Logo
+# Xob 1.0.1 | 22.12.2026 | Neues Logo und Korrekturen
 - Xob ist jetzt ein schlichter Würfel: schwarz mit weissem Y, ohne Kachel wie Ipmok und Xifez
+- Xifez ausschalten startet Xob nicht mehr neu
+- Klick auf Xob in der Taskleiste minimiert und holt das Fenster zurück
+- «Updates: automatisch» installiert neue Versionen jetzt wirklich von selbst
+- Startet Xob mit Windows, ohne dass Xifez an ist, läuft nichts unsichtbar im Hintergrund
 
 # Xob 1.0.0 | 22.12.2026 | Ipmok und Xifez in einem Fenster
 - Etsik heisst jetzt Ipmok (Kiste und Box wären doppelt gewesen)
