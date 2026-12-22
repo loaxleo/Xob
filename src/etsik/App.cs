@@ -85,46 +85,10 @@ namespace Loaleo
     // ==========================================================================
     static class Settings
     {
-        static Dictionary<string, string> data;
-        static string FilePath { get { return App.InState("settings.ini"); } }
-
-        static void Load()
-        {
-            if (data != null) return;
-            data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            try
-            {
-                foreach (string line in File.ReadAllLines(FilePath, Encoding.UTF8))
-                {
-                    int i = line.IndexOf('=');
-                    if (i > 0) data[line.Substring(0, i).Trim()] = line.Substring(i + 1).Trim();
-                }
-            }
-            catch { }
-        }
-
-        public static string Get(string key, string fallback)
-        {
-            Load();
-            string v;
-            return data.TryGetValue(key, out v) && v.Length > 0 ? v : fallback;
-        }
-
+        static readonly LoaleoZeiten.IniFile ini = new LoaleoZeiten.IniFile(App.InState("settings.ini"), false);
+        public static string Get(string key, string fallback) { string v = ini.Get(key, ""); return v.Length > 0 ? v : fallback; }
         public static int Int(string key, int fallback) { int v; return int.TryParse(Get(key, ""), out v) ? v : fallback; }
-
-        public static void Set(string key, string value)
-        {
-            Load();
-            data[key] = value;
-            try
-            {
-                Directory.CreateDirectory(App.StateDir);
-                var sb = new StringBuilder();
-                foreach (var kv in data) sb.Append(kv.Key).Append('=').Append(kv.Value).Append("\r\n");
-                File.WriteAllText(FilePath, sb.ToString(), new UTF8Encoding(false));
-            }
-            catch (Exception ex) { App.Log("settings", ex); }
-        }
+        public static void Set(string key, string value) { try { ini.Set(key, value); } catch (Exception ex) { App.Log("settings", ex); } }
     }
 
     // ==========================================================================
@@ -896,6 +860,7 @@ namespace Loaleo
             return a != null && b != null && a > b;
         }
 
+        static string zipSum;
         // Latest release on GitHub; null if unavailable
         public static string Latest(out string zipUrl)
         {
@@ -911,6 +876,9 @@ namespace Loaleo
                 Match zip = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+/Xob\\.zip)\"");
                 if (!zip.Success) zip = Regex.Match(json, "\"zipball_url\"\\s*:\\s*\"([^\"]+)\"");
                 if (zip.Success) zipUrl = zip.Groups[1].Value;
+                // GitHub's checksum of the ZIP (one file per release)
+                MatchCollection sums = Regex.Matches(json, "\"digest\"\\s*:\\s*\"sha256:([0-9a-fA-F]{64})\"");
+                zipSum = sums.Count == 1 ? sums[0].Groups[1].Value.ToLowerInvariant() : null;
                 return tag.Success ? tag.Groups[1].Value.TrimStart('v', 'V') : null;
             }
         }
@@ -957,6 +925,10 @@ namespace Loaleo
                 wc.Headers.Add("User-Agent", "xob");
                 wc.DownloadFile(url, zipFile);
             }
+            if (zipSum != null)
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                using (FileStream f = File.OpenRead(zipFile))
+                    if (BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant() != zipSum) throw new Exception("checksum of Xob.zip is wrong");
             string folder = Path.Combine(temp, "x");
             ZipFile.ExtractToDirectory(zipFile, folder);
             string[] found = Directory.GetFiles(folder, "Setup.ps1", SearchOption.AllDirectories);
@@ -2682,7 +2654,7 @@ namespace Loaleo
         void Field(Graphics g, TextBox t, Rectangle box)
         {
             Palette p = Theme.P;
-            using (GraphicsPath q = Theme.Round(box, Theme.S(12))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
+            using (GraphicsPath q = Theme.Round(box, Theme.S(App.Embedded ? 4 : 12))) using (var b = new SolidBrush(p.Face)) g.FillPath(b, q);
             if (t.BackColor != p.Face) t.BackColor = p.Face;
             if (t.ForeColor != p.Text) t.ForeColor = p.Text;
             int th = t.PreferredHeight;
@@ -2733,18 +2705,28 @@ namespace Loaleo
     }
 
     // ==========================================================================
-    // Xifez: "Fokus weckt Xifez" (switch in Ipmok). Xifez has its own switch the other way round.
+    // Focus and Xifez together: one switch in Xob's settings, works in both directions.
+    // Focus on wakes Xifez, off sends it back to its plan; Xifez awake turns the sound off, asleep turns on again
+    // what this connection turned off (Guard.TellIpmok, "--fokus").
     // ==========================================================================
     static class Partner
     {
-        public static bool On { get { return Settings.Get("xifez", "0") == "1"; } }
+        public static bool On { get { return Settings.Get("xifez", "0") == "1"; } set { Settings.Set("xifez", value ? "1" : "0"); } }
+        public static string Mark { get { return App.InState("fokus-xifez"); } }   // the sound was turned off together with Xifez
 
         public static void Focus(bool on)
         {
-            if (!On || !File.Exists(Zeiten.XifezExe)) return;
-            // off: only if Xifez runs (it goes back to its plan); never start it just for that
-            if (!on && Process.GetProcessesByName("Xifez").Length == 0) return;
-            try { Process.Start(new ProcessStartInfo(Zeiten.XifezExe, on ? "--wach" : "--frei") { UseShellExecute = false }); }
+            if (!On) return;
+            try
+            {
+                if (on) { Directory.CreateDirectory(App.StateDir); File.WriteAllText(Mark, "1"); } else File.Delete(Mark);
+                try { using (EventWaitHandle h = EventWaitHandle.OpenExisting(on ? "Local\\loaleoXifez.wach" : "Local\\loaleoXifez.frei")) h.Set(); }
+                catch (WaitHandleCannotBeOpenedException)
+                {
+                    // Xob does not run: start it by the clock to wake Xifez, but never just to let it sleep
+                    if (on && File.Exists(Zeiten.XifezExe)) Process.Start(new ProcessStartInfo(Zeiten.XifezExe, "--wach") { UseShellExecute = false });
+                }
+            }
             catch (Exception ex) { App.Log("xifez", ex); }
         }
     }
@@ -2961,6 +2943,8 @@ namespace Loaleo
         public string View { get { return view; } }
         public Control Entry(string title) { foreach (Control c in body.Controls) { Row r = c as Row; if (r != null && r.Title == title) return r; } return null; }
         public Control Back { get { return backLink; } }
+        // Esc in Xob: one page back; false = already on the main page
+        public bool GoBack() { if (backLink.Visible && backAction != null) { backAction(this, EventArgs.Empty); return true; } return false; }
         // also states that need a running job, a battery or many programs: examples, not from this PC
         public void ShowFor(string v)
         {
@@ -3137,7 +3121,7 @@ namespace Loaleo
         }
         void VersionNoteDone(object s, EventArgs e) { versionTimer.Stop(); versionNote = null; UpdateVersionLink(); }
 
-        static int HeadInset { get { return Theme.S(10); } }   // head text 20 from the window edge
+        static int HeadInset { get { return Theme.S(App.Embedded ? 7 : 10); } }   // head text 20 from the window edge
 
         void LayoutHeader()
         {
@@ -3477,9 +3461,6 @@ namespace Loaleo
             add(L.T("set.rules"), n > 0 ? L.F("set.rules.active", n) : L.T("set.off"), -1, delegate { ShowMessage(null); ShowView("rules"); });
             add(L.T("set.times"), Zeiten.Calendar != null ? CalendarName() : Zeiten.HasWeek ? null : L.T("set.off"), -1, delegate { ShowMessage(null); ShowView("times"); });
             add(L.T("set.auto"), null, -1, delegate { ShowMessage(null); ShowView("auto"); });
-            Row x = null;
-            add(L.T("set.xifez"), null, Partner.On ? 1 : 0, delegate { Settings.Set("xifez", Partner.On ? "0" : "1"); x.Seg = Partner.On ? 1 : 0; x.Invalidate(); });
-            x = rows[rows.Count - 1];
             // beside the button and its text: the middle of both is the same
             int h = Theme.S(43), top = Theme.S(180) - page.Top - rows.Count * h / 2;
             for (int i = 0; i < rows.Count; i++)
@@ -3541,7 +3522,6 @@ namespace Loaleo
             var u = AddRow(L.T("auto.silent"), null, null, delegate { ToggleSilentUpdates(); });
             u.Seg = tasks[App.UpdateTask] ? 1 : 0;
             u.Enabled = !busy;
-            AddRow(L.T("auto.github"), null, L.T("upd.mode." + Updater.Mode), delegate { CycleUpdateMode(); });
             AddRow(L.T("back"), null, null, delegate { ShowMessage(null); ShowView("settings"); });
         }
 
@@ -4112,14 +4092,6 @@ namespace Loaleo
             Rebuild();
         }
 
-        void CycleUpdateMode()
-        {
-            string next = Updater.Mode == "notify" ? "auto" : Updater.Mode == "auto" ? "off" : "notify";
-            Settings.Set("update", next);
-            SyncBackground();
-            Rebuild();
-        }
-
         void ReadTasks()
         {
             tasks[App.CleanupTask] = Tasks.Exists(App.CleanupTask);
@@ -4222,7 +4194,7 @@ namespace Loaleo
         DateTime lastUpdateCheck = DateTime.MinValue;
         void CheckForUpdateInBackground()
         {
-            if (Updater.Mode == "off") return;
+            if (App.Embedded || Updater.Mode == "off") return;   // in Xob: Xob looks for updates
             if ((DateTime.UtcNow - lastUpdateCheck).TotalMinutes < 10) return;
             lastUpdateCheck = DateTime.UtcNow;
             var t = new Thread(delegate()
@@ -4513,11 +4485,13 @@ namespace Loaleo
             y = Theme.S(4);
             var num = new Caption(false);
             num.TextFont = Theme.Big;
-            num.Text = todos.Count.ToString();
+            int count = 0;   // Windows Update can be added, it is not a hint of its own (unless it is the only one)
+            foreach (string[] td in todos) if (td[0] != "wu" || todos.Count == 1) count++;
+            num.Text = count.ToString();
             Add(num, TextRenderer.MeasureText("0", Theme.Big).Height, 0);
             var sub = new Caption(false);
             sub.Muted = true;
-            sub.Text = todos.Count == 0 ? L.T("job.check.ok") : todos.Count == 1 ? L.T("job.check.one") : L.T("job.check.issues");
+            sub.Text = count == 0 ? L.T("job.check.ok") : count == 1 ? L.T("job.check.one") : L.T("job.check.issues");
             Add(sub, Theme.S(20), Theme.S(12));
             ResultLine wuLine = null;
             foreach (string[] td in todos)
@@ -4895,10 +4869,10 @@ namespace Loaleo
                 return err == null ? 0 : 1;
             }
 
-            // --fokus on|off: from Xifez ("Ipmok-Fokus mitschalten"); off only undoes what Xifez turned on
+            // --fokus on|off: from Xifez (Partner); off only undoes what Xifez turned on
             if (mode == "--fokus")
             {
-                string mark = App.InState("fokus-xifez");
+                string mark = Partner.Mark;
                 try
                 {
                     bool? m = Sound.Muted;
@@ -4927,21 +4901,6 @@ namespace Loaleo
             if (mode == "--bilder" && args.Length > 1)
             {
                 using (var f = new MainForm()) f.Pictures(args[1]);
-                return 0;
-            }
-
-            if (mode == "--check-update")
-            {
-                string v = null;
-                try { v = Updater.CheckDaily(); } catch (Exception ex) { App.Log("update-check", ex); }
-                if (v == null) return 0;
-                if (Updater.Mode == "auto")
-                {
-                    try { Updater.Install(); } catch (Exception ex) { App.Log("update", ex); }
-                    return 0;
-                }
-                Application.Run(new Notice(L.F("msg.update", v), L.T("msg.open"), 12000,
-                    delegate { try { Updater.Install(); } catch (Exception ex) { App.Log("update", ex); try { Process.Start(App.Exe); } catch { } } }));
                 return 0;
             }
 

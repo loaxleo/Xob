@@ -297,6 +297,14 @@ namespace XobApp
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x0312 && (int)m.WParam == HotPalette) { TogglePalette(); return; }
+            if (m.Msg == 0x02E0)   // another scaling: moved to another screen, or changed in Windows
+            {
+                Point? at = null;
+                if (m.LParam != IntPtr.Zero) at = new Point(Marshal.ReadInt32(m.LParam), Marshal.ReadInt32(m.LParam, 4));
+                try { Rescale((int)((long)m.WParam & 0xFFFF), at); } catch (Exception ex) { Xob.Log("skalierung", ex); }
+                m.Result = IntPtr.Zero;
+                return;
+            }
             base.WndProc(ref m);
         }
 
@@ -342,7 +350,7 @@ namespace XobApp
         void KeysCard(Graphics g, Pal p, Rectangle r)
         {
             Art.Card(g, r, S(8), p.Card, p.Edge);
-            int rh = S(38), y = r.Y + S(2), n = 0, pad = S(16);
+            int rh = S(44), y = r.Y + S(2), n = 0, pad = S(16);
             foreach (string s in Shortcuts.Ids)
             {
                 string id = s;
@@ -351,7 +359,7 @@ namespace XobApp
                 var row = new Rectangle(r.X + S(4), y, r.Width - S(8), rh);
                 bool hv = Add("k-" + id, row, delegate
                 {
-                    if (id == "palette" && !Settings.On("palette")) ShowPage("settings");
+                    if (id == "palette" && !Settings.On("palette")) TurnPalette(true);
                     else if (rec == id) { keyNote = null; StopRec(); }
                     else StartRec(id);
                 });
@@ -360,7 +368,7 @@ namespace XobApp
                 int right = r.Right - pad;
                 if (rec == id)
                 {
-                    var f = new Rectangle(right - S(136), y + S(5), S(136), rh - S(10));
+                    var f = new Rectangle(right - S(136), y + S(8), S(136), rh - S(16));
                     Art.Card(g, f, S(4), p.Bg, p.Edge);
                     using (var b = new SolidBrush(p.Accent)) g.FillRectangle(b, f.X + S(3), f.Bottom - S(2), f.Width - S(6), S(2));
                     string t = recNow == null ? "" : recNow.Text + "+";

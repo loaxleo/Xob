@@ -19,6 +19,87 @@ using System.Threading;
 
 namespace LoaleoZeiten
 {
+    // eine Einstellungsdatei (name=wert), in die mehrere Programme schreiben duerfen (xob.exe und etsik.exe):
+    // vor dem Schreiben neu lesen, nie gleichzeitig, und die Datei erst ersetzen, wenn die neue fertig ist
+    public class IniFile
+    {
+        readonly string path, name;
+        readonly bool bom;
+        readonly object gate = new object();
+        Dictionary<string, string> all;
+        DateTime stamp;
+        int looked;
+
+        public IniFile(string path, bool bom)
+        {
+            this.path = path; this.bom = bom;
+            name = "Local\\loaleoIni." + path.ToLowerInvariant().Replace('\\', '/');
+            if (name.Length > 240) name = name.Substring(0, 60) + name.Substring(name.Length - 180);
+        }
+
+        // null = gibt es, laesst sich gerade aber nicht lesen
+        Dictionary<string, string> Read()
+        {
+            for (int n = 0; n < 5; n++)
+            {
+                try
+                {
+                    var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    if (File.Exists(path))
+                        foreach (string l in File.ReadAllLines(path, Encoding.UTF8))
+                        {
+                            int i = l.IndexOf('=');
+                            if (i > 0) d[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim();
+                        }
+                    return d;
+                }
+                catch (Exception) { Thread.Sleep(20); }
+            }
+            return null;
+        }
+
+        DateTime Written() { try { return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue; } catch (Exception) { return stamp; } }
+
+        void Load(bool now)
+        {
+            if (!now && all != null && Math.Abs(Environment.TickCount - looked) < 300) return;   // wird beim Zeichnen oft gefragt
+            looked = Environment.TickCount;
+            DateTime t = Written();
+            if (all != null && t == stamp) return;
+            Dictionary<string, string> d = Read();
+            if (d != null) { all = d; stamp = t; }
+            else if (all == null) all = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        public string Get(string key, string fallback)
+        {
+            lock (gate) { Load(false); string v; return all.TryGetValue(key, out v) ? v : fallback; }
+        }
+
+        public void Set(string key, string value)
+        {
+            lock (gate)
+                using (var m = new Mutex(false, name))
+                {
+                    bool own = false;
+                    try { own = m.WaitOne(3000); } catch (AbandonedMutexException) { own = true; }
+                    try
+                    {
+                        Load(true);
+                        all[key] = value ?? "";
+                        var sb = new StringBuilder();
+                        foreach (var p in all) sb.Append(p.Key).Append('=').Append(p.Value).Append("\r\n");
+                        Directory.CreateDirectory(Path.GetDirectoryName(path));
+                        string tmp = path + ".neu";
+                        File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(bom));
+                        if (File.Exists(path)) File.Replace(tmp, path, null, true); else File.Move(tmp, path);
+                        stamp = Written();
+                    }
+                    finally { if (own) m.ReleaseMutex(); }
+                }
+        }
+    }
+
     public static class Zeiten
     {
         public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "loaleo");

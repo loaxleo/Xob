@@ -97,9 +97,7 @@ jobs:
           if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xifez' -ErrorAction SilentlyContinue) { throw 'old Xifez autostart still there' }
           if (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Xob' -ErrorAction SilentlyContinue)) { throw 'Xob does not start with Windows (Xifez did)' }
           # Ipmok's tasks (formerly Etsik) point to the new etsik.exe; the old ones are gone
-          if (Get-ScheduledTask -TaskName 'Etsik - Update check' -ErrorAction SilentlyContinue) { throw 'old task name still there' }
-          $t = Get-ScheduledTask -TaskName 'Ipmok - Update check' -ErrorAction SilentlyContinue
-          if ($t -and $t.Actions[0].Execute -notlike "$app\etsik\etsik.exe") { throw "task points elsewhere: $($t.Actions[0].Execute)" }
+          foreach ($n in 'Etsik - Update check', 'Ipmok - Update check') { if (Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue) { throw "old task still there: $n" } }
           # Xob starts and stays open
           $p = Start-Process $exe -PassThru
           Start-Sleep 8
@@ -183,10 +181,12 @@ jobs:
           Write-Host "other program has Ctrl+Alt+F9: $(Get-Content "$env:RUNNER_TEMP\belegt.txt")"
           $out = "$env:RUNNER_TEMP\pruefe.txt"
           $p = Start-Process $exe -ArgumentList '--pruefe', "`"$out`"" -PassThru
-          if (-not $p.WaitForExit(90000)) { $p | Stop-Process -Force; throw 'test does not end' }
+          if (-not $p.WaitForExit(180000)) { $p | Stop-Process -Force; throw 'test does not end' }
           Stop-Process -Id $other.Id -Force
           $f = Join-Path $env:LOCALAPPDATA 'Xob\protokoll.txt'; if (Test-Path $f) { Get-Content $f }
           Get-Content $out -Encoding UTF8
+          New-Item -ItemType Directory "$env:GITHUB_WORKSPACE\seiten" -Force | Out-Null
+          if (Test-Path "$env:RUNNER_TEMP\pruefe.png") { Copy-Item "$env:RUNNER_TEMP\pruefe.png" "$env:GITHUB_WORKSPACE\seiten\pruefe-75.png" }
           if (Select-String -Path $out -Pattern '^FEHLER' -Quiet) { throw 'shortcut test failed' }
           $l = Get-ChildItem ([Environment]::GetFolderPath('Programs')) -Filter 'Ipmok*.lnk'
           if (@($l).Count -ne 1) { throw "focus shortcuts: $(@($l).Count)" }

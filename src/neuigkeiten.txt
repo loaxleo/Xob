@@ -1,6 +1,19 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.4.0 | 22.12.2026 | Grauer Würfel, ein Schalter für Fokus und Xifez, viele Korrekturen
+- Neues Symbol: der Würfel ist grau und damit auf hellem und dunklem Grund gut zu sehen
+- Tastenkürzel stehen nur noch unter Einstellungen, Updates nur noch in Xob
+- «Fokus und Xifez gemeinsam»: ein Schalter unter Einstellungen statt zwei in den Apps
+- «Schlafen lassen» wirkt sofort, auch wenn Xifez nach Plan wach wäre; Fokus aus lässt Xifez wieder schlafen
+- Esc geht auf Unterseiten eine Seite zurück
+- Farbige Symbole sind in jeder Farbe klar zu erkennen, Rosé hat überall denselben Ton
+- In der Freizeit schläft auch das große Kreuz
+- Neue Versionen fallen auch auf, wenn Xob tagelang im Hintergrund läuft
+- «Mit Windows starten» gilt für sich allein und bleibt, wie du es wählst
+- Richtige Größe auf einem zweiten Bildschirm, Fenster immer ganz sichtbar
+- Einstellungen gehen nicht mehr verloren, wenn zwei Teile von Xob gleichzeitig speichern
+
 # Xob 1.3.0 | 22.12.2026 | Ipmok und Xifez nutzen das ganze Fenster
 - Fenster niedriger, kein leerer Streifen mehr unten
 - Links der Knopf oder das Kreuz, rechts alles andere auf einen Blick; «Mehr» braucht es nicht mehr

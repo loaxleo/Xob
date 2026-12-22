@@ -245,7 +245,7 @@ namespace XobApp
             if (Settings.On("xifez") && xifez != null)
             {
                 bool awake = XifezApp.Guard.Awake;
-                l.Add(new Command { Logo = "xifez", Name = awake ? Tx.T("Xifez schlafen lassen", "Let Xifez sleep") : Tx.T("Xifez wecken", "Wake Xifez"), Sub = "Xifez", Words = "tabs", Do = delegate { XifezApp.Guard.External(!awake); } });
+                l.Add(new Command { Logo = "xifez", Name = awake ? Tx.T("Xifez schlafen lassen", "Let Xifez sleep") : Tx.T("Xifez wecken", "Wake Xifez"), Sub = "Xifez", Words = "tabs", Do = delegate { XifezApp.Guard.Set(!awake); } });
             }
             if (Settings.On("etsik"))
             {

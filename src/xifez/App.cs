@@ -60,48 +60,10 @@ namespace XifezApp
 
     static class Settings
     {
-        static Dictionary<string, string> all;
-        static readonly object gate = new object();
-        static string FilePath { get { return App.InData("einstellungen.ini"); } }
-
-        static void Load()
-        {
-            if (all != null) return;
-            all = new Dictionary<string, string>();
-            try
-            {
-                foreach (string l in File.ReadAllLines(FilePath, Encoding.UTF8))
-                {
-                    int i = l.IndexOf('=');
-                    if (i > 0) all[l.Substring(0, i)] = l.Substring(i + 1);
-                }
-            }
-            catch { }
-        }
-
-        public static string Get(string key, string def)
-        {
-            lock (gate) { Load(); string v; return all.TryGetValue(key, out v) ? v : def; }
-        }
-
+        static readonly LoaleoZeiten.IniFile ini = new LoaleoZeiten.IniFile(App.InData("einstellungen.ini"), false);
+        public static string Get(string key, string def) { return ini.Get(key, def); }
         public static int Int(string key, int def) { int v; return int.TryParse(Get(key, ""), out v) ? v : def; }
-
-        public static void Set(string key, string value)
-        {
-            lock (gate)
-            {
-                Load();
-                all[key] = value;
-                try
-                {
-                    Directory.CreateDirectory(App.Data);
-                    var sb = new StringBuilder();
-                    foreach (var kv in all) sb.Append(kv.Key).Append('=').Append(kv.Value).Append("\r\n");
-                    File.WriteAllText(FilePath, sb.ToString(), new UTF8Encoding(false));
-                }
-                catch (Exception ex) { App.Log("einstellungen", ex); }
-            }
-        }
+        public static void Set(string key, string value) { try { ini.Set(key, value); } catch (Exception ex) { App.Log("einstellungen", ex); } }
     }
 
     static class Native
@@ -664,12 +626,15 @@ namespace XifezApp
         public static Action<string> Say;                        // kleine Meldung beim Wechsel
         public static volatile bool Pomo, Off;                   // Off = schlaeft von Hand
 
-        public static void Click()
+        public static void Click() { Set(!(Pomo || Awake)); }
+
+        // von Hand wecken oder schlafen lassen: Kreuz, Startseite, Palette und Symbol bei der Uhr
+        public static void Set(bool awake)
         {
             lock (stateLock)
             {
                 DateTime now = DateTime.Now;
-                bool sleep = Pomo || Awake;
+                bool sleep = !awake;
                 pomodoro = DateTime.MaxValue;
                 wakeUntil = sleepUntil = DateTime.MinValue;
                 if (sleep)
@@ -685,6 +650,7 @@ namespace XifezApp
         // Ipmok-Fokus an oder aus (Schalter in Ipmok): wach bis zum Ausschalten, danach wieder nach Plan
         public static void External(bool on)
         {
+            if (Stopped) return;
             lock (stateLock)
             {
                 DateTime now = DateTime.Now;
@@ -694,11 +660,11 @@ namespace XifezApp
             Refresh();
         }
 
-        // Schalter "Ipmok-Fokus mitschalten": wach = Ipmok stumm, sonst nicht
+        // "Fokus und Xifez gemeinsam" (Xob, Einstellungen): wach = Ipmok stumm, sonst nicht
         static bool? sentIpmok;
         static void TellIpmok()
         {
-            bool want = Awake && Flag("etsik");
+            bool want = Awake && Loaleo.Partner.On;
             if (sentIpmok == null && !want) { sentIpmok = false; return; }   // nichts ausschalten, was wir nicht eingeschaltet haben
             if (sentIpmok == want) return;
             sentIpmok = want;
@@ -1333,7 +1299,7 @@ namespace XifezApp
         // Fenster, wenn es wacht: sanfter Ton passend zur Kreuzfarbe, wie im loaleo PC Tool
         static readonly Palette[] Awake =
         {
-            new Palette("rot", "#DDC6C8", "#E4CDCF", "#D6BEC1", "#BFA7AA", "#2A1E1F", "#674E4F", "#C63A36", "#FFFFFF"),
+            new Palette("rot", "#DDC6C8", "#E4CDCF", "#D6BEC1", "#BFA7AA", "#2A1E1F", "#674E4F", "#B94769", "#FFFFFF"),
             new Palette("orange", "#D7CABA", "#DED1C1", "#D0C3B2", "#B9AC9B", "#262118", "#605440", "#BA6826", "#FFFFFF"),
             new Palette("gelb", "#D0CEBA", "#D7D5C1", "#C8C6B2", "#B1AF9B", "#232218", "#595641", "#877600", "#FFFFFF"),
             new Palette("gruen", "#C7D0BE", "#CED7C5", "#C0C9B6", "#A9B29F", "#1E241B", "#4E5A47", "#48823B", "#FFFFFF"),
@@ -1343,7 +1309,7 @@ namespace XifezApp
         };
         static readonly Color[] Cross =
         {
-            ColorTranslator.FromHtml("#FF4A3D"), ColorTranslator.FromHtml("#FF8A1F"), ColorTranslator.FromHtml("#FFCD1E"), ColorTranslator.FromHtml("#3DBB4E"),
+            ColorTranslator.FromHtml("#EE4A7B"), ColorTranslator.FromHtml("#FF8A1F"), ColorTranslator.FromHtml("#FFCD1E"), ColorTranslator.FromHtml("#3DBB4E"),
             ColorTranslator.FromHtml("#2F8CFF"), ColorTranslator.FromHtml("#8D5CF0"), ColorTranslator.FromHtml("#FF5FA8"),
         };
         // Fenster, wenn es schlaeft oder Freizeit ist
@@ -1400,7 +1366,6 @@ namespace XifezApp
         // faerbt das rote Kreuz um; Schwarz, Weiss und Grau bleiben, wie sie sind
         public static void Tint(Graphics g, Image img, Rectangle to, Rectangle from)
         {
-            if (cross == 0) { g.DrawImage(img, to, from, GraphicsUnit.Pixel); return; }
             Color c = CrossColor;
             float r = (c.R - 67.5f) / 187.5f, n = (c.G - 67.5f) / 187.5f, b = (c.B - 67.5f) / 187.5f;
             var m = new ColorMatrix(new[]
@@ -1434,6 +1399,10 @@ namespace XifezApp
                 try { object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1); if (v is int && (int)v == 0) calm = 1; }
                 catch (Exception) { }
             }
+            MakeFonts();
+        }
+        public static void MakeFonts()
+        {
             Normal = Make("Segoe UI", 13); Bold = Make("Segoe UI Semibold", 13);
             Small = Make("Segoe UI", 11); SmallBold = Make("Segoe UI Semibold", 11);
             Title = Make("Segoe UI Semibold", 15);
@@ -1627,6 +1596,10 @@ namespace XifezApp
         List<string> open;                                  // gerade offene Seiten, null = sucht noch
         double lookX, lookY;                                // Blick, -1 bis 1
         readonly NotifyIcon tray = new NotifyIcon();
+        // Xob ist auf einem Bildschirm mit anderer Skalierung
+        public void Rescale() { foreach (TextBox t in new TextBox[] { typer, from, till }) t.Font = Theme.Normal; LoadFaces(); Invalidate(); }
+        // Esc in Xob: eine Seite zurueck; false = schon auf der Hauptseite
+        public bool Back() { if (page == "") return false; GoBack(); return true; }
         public void LookChanged() { LoadFaces(); TrayIcon(); Invalidate(); }   // Xob: other colour
         string page = "", hover, down, version = "v" + App.Version, lastState, lastHint;
         int face = -1;
@@ -1827,7 +1800,7 @@ namespace XifezApp
 
         void Tick()
         {
-            if (DateTime.Now > nextUpdate) { nextUpdate = DateTime.Now.AddHours(3); Check(false); }
+            if (!App.Embedded && DateTime.Now > nextUpdate) { nextUpdate = DateTime.Now.AddHours(3); Check(false); }
             if (DateTime.Now > nextLook)
             {
                 nextLook = DateTime.Now.AddSeconds(2);
@@ -1847,7 +1820,7 @@ namespace XifezApp
             int f = 3;
             // middle of the eyes on the screen (inside Xob the window is a child: Left/Top would be wrong)
             Point c = PointToScreen(new Point(EyeRect.X + EyeRect.Width / 2, EyeRect.Y + EyeRect.Height / 2)), q0 = Cursor.Position;
-            if (!Guard.State.StartsWith("Schläft"))
+            if (Guard.Awake)   // Freizeit und Pause: Augen zu, wie das Symbol links (aus)
             {
                 double ms = (DateTime.Now - blink).TotalMilliseconds;
                 if (ms > 200) blink = DateTime.Now.AddSeconds(4);
@@ -2101,7 +2074,7 @@ namespace XifezApp
             int w = S(278.5f);
             Add("kreuz", new Rectangle(f.X + f.Width / 2 - S(75), f.Y + f.Height / 2 - S(75), S(150), S(150)), Guard.Click);
             if (down == "kreuz") f.Offset(0, S(2));
-            int k = face >= 0 ? face : Guard.State.StartsWith("Schläft") ? 3 : 0;   // sofort da, auch vor dem ersten Takt
+            int k = face >= 0 ? face : !Guard.Awake ? 3 : 0;   // sofort da, auch vor dem ersten Takt
             if (faces[k] != null) g.DrawImageUnscaled(faces[k], f.Location);
             if (k == 0) Pupils(g, f);
             Draw(g, Guard.State, Theme.Title, new Rectangle(0, S(264), w, S(26)), p.Text, Mid);
@@ -2117,7 +2090,7 @@ namespace XifezApp
             Palette p = Theme.P;
             int acts = 0;
             for (int i = 0; i < Acts.Names.Length; i++) if (Guard.ActOn(i)) acts++;
-            int n = 0, rows = 8, e = S(3), h = S(43), y0 = S(180) - rows * h / 2, pad = S(17);   // Mitte wie Kreuz samt Text
+            int n = 0, rows = 7, e = S(3), h = S(43), y0 = S(180) - rows * h / 2, pad = S(17);   // Mitte wie Kreuz samt Text
             Action<string, string, int, Action> row = delegate(string text, string value, int on, Action act)
             {
                 int y = y0 + n * h;
@@ -2137,7 +2110,6 @@ namespace XifezApp
             row("Animationen", acts + " von " + Acts.Names.Length, -1, delegate { Go("Animationen"); });
             row("Seiten", null, -1, delegate { Go("Seiten"); });
             row("Browser", Bridge.Connected ? "verbunden" : null, -1, delegate { Go("Browser"); });
-            row("Ipmok-Fokus mitschalten", null, Guard.Flag("etsik") ? 1 : 0, delegate { Guard.Flip("etsik"); Guard.Refresh(); });
         }
 
         void Home(Graphics g, int w)
@@ -2259,7 +2231,7 @@ namespace XifezApp
         Point dragFrom = new Point(-1, 0), dragTo;          // X = halbe Stunde, Y = Tag
         bool dragOn;
 
-        RectangleF Grid { get { return new RectangleF(S(50), S(84), ColW - S(App.Embedded ? 67 : 70), S(196) + Extra); } }
+        RectangleF Grid { get { return new RectangleF(S(50), S(84), ColW - S(App.Embedded ? 67 : 70), S(App.Embedded ? 209 : 196) + Extra); } }
         float Col { get { return Grid.Width / 7f; } }
 
         Point Slot(Point q)
@@ -2312,7 +2284,7 @@ namespace XifezApp
                 int a = Math.Min(dragFrom.Y, dragTo.Y), b = Math.Max(dragFrom.Y, dragTo.Y);
                 text = T(Days[a]) + (b > a ? "–" + T(Days[b]) : "") + "  " + Day.Text(Math.Min(dragFrom.X, dragTo.X) * 30) + "–" + Day.Text((Math.Max(dragFrom.X, dragTo.X) + 1) * 30) + "  " + T(dragOn ? "Zeit" : "frei");
             }
-            Draw(g, text, dragFrom.X >= 0 ? Theme.Bold : Theme.Small, new Rectangle(m, S(288) + Extra, w - 2 * m, S(24)), dragFrom.X >= 0 ? p.Text : p.Muted, Mid);
+            Draw(g, text, dragFrom.X >= 0 ? Theme.Bold : Theme.Small, new Rectangle(m, S(App.Embedded ? 297 : 288) + Extra, w - 2 * m, S(24)), dragFrom.X >= 0 ? p.Text : p.Muted, Mid);
             int y = ColH - S(46), k = (w - S(30)) / 3;
             if (linked) { Link(g, "Heute frei", new Rectangle(m, y, w - 2 * m, S(30)), delegate { Guard.FreeToday = !Guard.FreeToday; }, Guard.FreeToday); return; }
             Link(g, "Heute frei", new Rectangle(S(15), y, k, S(30)), delegate { Guard.FreeToday = !Guard.FreeToday; }, Guard.FreeToday);
@@ -2487,7 +2459,7 @@ namespace XifezApp
             for (int i = 0; i < lines.Length; i++)
             {
                 int h = Measure(g, lines[i], Theme.Small, new Size(tw, 1000), wrap).Height;
-                Draw(g, lines[i], Theme.Small, new Rectangle(m, y, tw, h + S(2)), i == 0 ? p.Text : p.Muted, wrap);
+                Draw(g, lines[i], Theme.Small, new Rectangle(m, y, tw, h + S(2)), p.Muted, wrap);
                 y += h + S(i == 0 ? 12 : 8);
             }
             // selten gebraucht: Woche aus einer Tabelle, darum nur klein
@@ -2563,9 +2535,7 @@ namespace XifezApp
             Open(g, "Seiten", m, w, y + 3 * gap, "");
             Open(g, "Browser", m, w, y + 4 * gap, Bridge.Connected ? "verbunden" : "");
             Pick(g, "Sprache", m, w, y + 5 * gap, Tx.En ? "English" : "Deutsch", delegate { Tx.En = !Tx.En; Settings.Set("sprache", Tx.En ? "en" : "de"); Relabel(); });
-            if (File.Exists(Zeiten.IpmokExe))
-                Toggle(g, "Ipmok-Fokus mitschalten", m, w, y + 6 * gap, Guard.Flag("etsik"), delegate { Guard.Flip("etsik"); Guard.Refresh(); });
-            else if (Settings.Int("geoeffnet", 0) <= 5)
+            if (!File.Exists(Zeiten.IpmokExe) && Settings.Int("geoeffnet", 0) <= 5)
             {
                 // die ersten paar Male: leise Hinweis auf die andere App
                 var r = new Rectangle(m, ColH - S(44), w - 2 * m, S(30));
@@ -2640,8 +2610,6 @@ namespace XifezApp
                 Toggle(g, "Wachen in " + net, m, w, y + gap, on, delegate { Guard.AllowWifi(net, !on); });
             }
             Toggle(g, "Am Beamer schlafen", m, w, y + 2 * gap, !Guard.Flag("beamer"), delegate { Guard.Flip("beamer"); });
-            bool auto = Autostart.On;
-            Toggle(g, "Mit Windows starten", m, w, y + 3 * gap, auto, delegate { Autostart.On = !auto; });
         }
 
         void Strict(Graphics g, int m, int w)

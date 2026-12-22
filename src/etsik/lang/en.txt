@@ -20,10 +20,6 @@ set.auto=Automation
 set.lang=Language
 auto.reminder=Cleanup reminder
 auto.silent=Silent app updates
-auto.github=Tool updates
-upd.mode.auto=Automatic
-upd.mode.notify=Notify
-upd.mode.off=Off
 
 # --- App: Wi-Fi rules
 rules.choose=Choose
@@ -179,21 +175,6 @@ upd.done=All app updates finished.
 upd.warn=Finished with warnings (code {0}) – some apps may need to be updated manually.
 
 # --- Setup
-setup.s.files=Program files copied
-setup.s.built=App built (fast & light)
-setup.s.links1=Start menu icon created
-setup.s.links2=Start menu & desktop icon created
-setup.s.listed=Listed under Windows Settings > Apps
-setup.s.hotkey=Ctrl+Alt+M set up
-setup.s.hotkeyfail=Ctrl+Alt+M not set up (try again later in Settings)
-setup.s.nohotkey=Ctrl+Alt+M not set up
-setup.s.background=Wi-Fi rules & update check ready
-setup.failed=Setup failed: {0}
-setup.linkdesc=Focus mode, Wi-Fi rules, PC check & updates, Clean up C:
-setup.uninstall.keep=Keep collected data (battery history, settings) for a later install?
-setup.removed.user=Ctrl+Alt+M, Wi-Fi rules & update check removed
-setup.removed.adminfail=Not removed: reminder / silent update tasks and {0}
-setup.removed.folderfail=Folder could not be fully deleted: {0}
 winget.caption=WINGET MISSING
 winget.why=Silent app updates need winget, Microsoft's free App Installer.
 winget.install=Install winget
@@ -301,7 +282,6 @@ times.days=Mo,Tu,We,Th,Fr,Sa,Su
 times.drag=Drag = time, drag again = free
 times.from=This week from {0}
 times.calendar=Calendar
-times.connect=Connect
 rules.times=My times
 cal.name={0} Calendar
 cal.intro=Copy the calendar's subscription link, then paste it here. No account, also used by Xifez.
@@ -320,8 +300,6 @@ cal.refresh=Refresh
 cal.unlink=Disconnect
 cal.nolink=Copy the link first
 cal.connecting=Connecting …
-cal.unreachable=Link does not open
-cal.bad=Not a calendar link
 cal.done={0} connected
 table.title=Week from a table
 table.filter=Table

@@ -2,7 +2,7 @@
     Ipmok - background work (always started without a window)
     -Apply   apply / undo the Wi-Fi rules for the current network
     -Sync    create or remove this user's background tasks to match the settings
-             (Wi-Fi rules, update check) and tidy up older versions
+             (Wi-Fi rules) and tidy up older versions
     -Remove  remove everything this user set up (used by uninstall)
 #>
 param([switch]$Apply, [switch]$Sync, [switch]$Remove)
@@ -299,16 +299,8 @@ function Invoke-Sync {
             -Trigger $triggers -Principal $principal -Settings $settings -Force | Out-Null
     }
 
-    # Update check: once a day (also catches up after the PC was off)
+    # Updates are looked for by Xob itself; older versions had their own task here
     Unregister-ScheduledTask -TaskName $CheckTask -Confirm:$false -ErrorAction SilentlyContinue
-    if ((Get-LoaleoSetting 'update' 'notify') -ne 'off') {
-        $tDaily = New-ScheduledTaskTrigger -Daily -At '12:00'
-        $tLogon = New-ScheduledTaskTrigger -AtLogOn -User $user
-        $tLogon.Delay = 'PT5M'
-        $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
-        Register-ScheduledTask -TaskName $CheckTask -Action (New-HiddenAction '--check-update') `
-            -Trigger @($tDaily, $tLogon) -Principal $principal -Settings $settings -Force | Out-Null
-    }
 }
 
 function Invoke-Remove {

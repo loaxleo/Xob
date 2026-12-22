@@ -8,6 +8,8 @@ Xob bündelt die kleinen Helfer von loaleo in einem Fenster: **Ipmok** (früher 
 
 **[⬇ Xob herunterladen](https://github.com/loaxleo/Xob/releases/latest/download/Xob.zip)** · Windows 10 und 11
 
+<p align="center"><img src="docs/xob.png" width="800" alt="Startseite von Xob"></p>
+
 | App | Was sie tut | Wo |
 |---|---|---|
 | Ipmok | Fokus (Ton aus, per Tastenkürzel), PC-Check, C: aufräumen, Platzfresser, Akku-Verlauf, WLAN-Regeln | im Xob-Fenster |
@@ -25,7 +27,7 @@ Sind Etsik oder Xifez schon installiert, ziehen sie mit allen Einstellungen und 
 
 ## Befehlspalette und Tastenkürzel
 
-Die Befehlspalette (zuerst aus, unter Einstellungen einschalten) öffnet jede Aktion per Tastatur, auch bei geschlossenem Fenster. Vorgeschlagen ist Win+Alt+X. Alle Tastenkürzel lassen sich auf der Startseite ändern: anklicken und neues drücken. Benutzt Windows oder ein laufendes Programm das Kürzel schon, kommt eine Meldung und das Feld ist wieder leer. Kürzel, die nur innerhalb eines anderen Programms gelten, kann Xob nicht erkennen.
+Die Befehlspalette (zuerst aus, unter Einstellungen einschalten) öffnet jede Aktion per Tastatur, auch bei geschlossenem Fenster. Vorgeschlagen ist Win+Alt+X. Alle Tastenkürzel lassen sich unter Einstellungen ändern: anklicken und neues drücken. Benutzt Windows oder ein laufendes Programm das Kürzel schon, kommt eine Meldung und das Feld ist wieder leer. Kürzel, die nur innerhalb eines anderen Programms gelten, kann Xob nicht erkennen.
 
 ## Updates
 
@@ -49,7 +51,7 @@ Xob puts loaleo's small helpers into one window: **Ipmok** (formerly Etsik) for 
 
 **Install:** extract the ZIP, double-click `Install.cmd` (if Windows asks: "More info → Run anyway"). Xob opens; the ZIP and folder are removed. Installed Etsik and Xifez move in with all their settings and data.
 
-**Shortcuts:** the command palette (off at first, turn it on under Settings) runs everything by keyboard. Every shortcut can be changed on the start page; if Windows or a running program already uses it, Xob says so and empties the field.
+**Shortcuts:** the command palette (off at first, turn it on under Settings) runs everything by keyboard. Every shortcut can be changed under Settings; if Windows or a running program already uses it, Xob says so and empties the field.
 
 **Updates:** Xob looks for new versions by itself; a click on the version number checks right away. "Release notes" lists every change, including Ipmok's and Xifez's.
 
