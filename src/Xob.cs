@@ -1049,7 +1049,7 @@ namespace XobApp
                 bool active = look == "graphit" || look == "himmel";
                 XifezApp.Guard.Awake = active; muted = active;
                 LookChanged();
-                foreach (string pg in new[] { "start", "home", "taste", "etsik", "etsik-battery", "etsik-times", "etsik-rules", "etsik-calendar", "etsik-auto", "etsik-startup", "xifez", "xifez-Zeiten", "xifez-Seiten", "xifez-Animationen", "xifez-Zeit eintippen", "xifez-Kalender", "xifez-Wo", "settings", "news" })
+                foreach (string pg in new[] { "start", "home", "taste", "etsik", "etsik-battery", "etsik-times", "etsik-type", "etsik-rules", "etsik-calendar", "etsik-auto", "etsik-startup", "xifez", "xifez-Zeiten", "xifez-Seiten", "xifez-Animationen", "xifez-Zeit eintippen", "xifez-Kalender", "xifez-Wo", "settings", "news" })
                 {
                     string[] sub = pg.Split('-');
                     if (sub[0] == "xifez" && xifez != null) xifez.Go(sub.Length > 1 ? sub[1] : "");
@@ -1084,6 +1084,14 @@ namespace XobApp
             foreach (Keys k in keys) keybd_event((byte)k, 0, 0, UIntPtr.Zero);
             for (int i = keys.Length - 1; i >= 0; i--) keybd_event((byte)keys[i], 0, 2, UIntPtr.Zero);
             for (int i = 0; i < 30; i++) { Application.DoEvents(); Thread.Sleep(10); }
+        }
+
+        static void ClickOn(Control c, int x, int y)
+        {
+            if (c == null) return;
+            var l = (IntPtr)((y << 16) | (x & 0xFFFF));
+            SendMessage(c.Handle, 0x201, (IntPtr)1, l); SendMessage(c.Handle, 0x202, IntPtr.Zero, l);
+            for (int i = 0; i < 12; i++) { Application.DoEvents(); Thread.Sleep(10); }
         }
 
         // taken: a shortcut that another program has registered (Ctrl+Alt+F9 in the workflow)
@@ -1137,6 +1145,29 @@ namespace XobApp
             ok("Esc bricht ab", rec == null && Shortcuts.Get("ipmok") == null);
             TurnPalette(false);
             ok("Palette aus: Kuerzel wieder frei", hotSet == "" && Shortcuts.RegisterHotKey(IntPtr.Zero, 7, 6, (uint)Keys.F8));
+            // the lists of Ipmok and Xifez: a click lands on the right row, the way back works
+            ShowPage("etsik");
+            for (int i = 0; i < 30; i++) { Application.DoEvents(); Thread.Sleep(10); }
+            foreach (string[] t in new[] { new[] { "main.battery", "battery" }, new[] { "main.startup", "startup" }, new[] { "set.rules", "rules" }, new[] { "set.times", "times" }, new[] { "set.auto", "auto" } })
+            {
+                Control row = etsik.Entry(Loaleo.L.T(t[0]));
+                if (row == null && t[1] == "battery") { o.Add("-     kein Akku auf diesem PC"); continue; }
+                ClickOn(row, 40, 20);
+                ok("Ipmok, Klick auf " + Loaleo.L.T(t[0]) + ": " + etsik.View, etsik.View == t[1]);
+                ClickOn(etsik.Back, 10, 10);
+                ok("   zurueck: " + etsik.View, etsik.View == "main");
+            }
+            if (xifez == null) BootXifez(false);
+            ShowPage("xifez");
+            for (int i = 0; i < 30; i++) { Application.DoEvents(); Thread.Sleep(10); }
+            string[] names = { null, "Zeiten", "Wo", "Wie streng", "Animationen", "Seiten", "Browser" };
+            for (int n = 1; n < names.Length; n++)
+            {
+                ClickOn(xifez, S(316 + 60), S(464) * (2 * n + 1) / 16);
+                ok("Xifez, Klick auf " + names[n] + ": " + xifez.Page, xifez.Page == names[n]);
+                ClickOn(xifez, S(316 + 40), S(34));
+                ok("   zurueck: " + xifez.Page, xifez.Page == "");
+            }
             File.WriteAllLines(file, o.ToArray(), Encoding.UTF8);
             quitting = true;
         }

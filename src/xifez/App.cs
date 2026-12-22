@@ -1527,7 +1527,7 @@ namespace XifezApp
             { "Ipmok-Fokus mitschalten", "Switch Ipmok focus too" }, { "Auch von loaleo: Ipmok, für einen ruhigen Laptop ›", "Also by loaleo: Ipmok, for a calm laptop ›" },
             { "Überall wachen", "Awake everywhere" }, { "Kein Netzwerk", "No network" }, { "Am Beamer schlafen", "Sleep on a projector" },
             { "Mit Windows starten", "Start with Windows" }, { "Social Media", "Social media" }, { "Andere Seiten", "Other sites" },
-            { "10 Sekunden vorher warnen", "Warn 10 seconds before" }, { "Grösse", "Size" }, { "Reihenfolge", "Order" },
+            { "10 Sekunden vorher warnen", "Warn 10 seconds before" }, { "Größe", "Size" }, { "Reihenfolge", "Order" },
             { "immer fieser", "ever meaner" }, { "zufällig", "random" }, { "klein", "small" }, { "riesig", "huge" }, { "nie", "never" }, { "sofort", "instantly" },
             { "Starren", "Stare" }, { "Bohrer", "Drill" }, { "Ameisen", "Ants" }, { "Pingpong", "Ping-pong" },
             { "Heute frei", "Day off" }, { "Eintippen", "Type in" }, { "Zurücksetzen", "Reset" }, { "Ziehen = Zeit, nochmal ziehen = frei", "Drag = time, drag again = free" },
@@ -1601,6 +1601,21 @@ namespace XifezApp
         }
     }
 
+    // Eingabefeld mit Hinweis in gut lesbarer Farbe (der von Windows ist auf Graphit zu dunkel)
+    class HintBox : TextBox
+    {
+        public string Hint = "";
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg != 0x000F && m.Msg != 0x0317 && m.Msg != 0x0318) return;
+            if (TextLength > 0) return;
+            using (Graphics g = m.Msg == 0x000F ? Graphics.FromHwnd(Handle) : Graphics.FromHdc(m.WParam))
+                TextRenderer.DrawText(g, Hint, Font, new Point(1, 0), Theme.P.Muted, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); if (TextLength < 2) Invalidate(); }
+    }
+
     class MainForm : Form
     {
         const TextFormatFlags Base = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
@@ -1609,7 +1624,7 @@ namespace XifezApp
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 30 };
         readonly Bitmap[] faces = new Bitmap[4];            // Augen offen ohne Pupillen, halb zu, fast zu, schlafend
         Bitmap mini;                                        // kleines Kreuz fuer die Seitenliste
-        readonly TextBox typer = new TextBox(), from = new TextBox(), till = new TextBox();
+        readonly HintBox typer = new HintBox(), from = new HintBox(), till = new HintBox();
         List<string> open;                                  // gerade offene Seiten, null = sucht noch
         double lookX, lookY;                                // Blick, -1 bis 1
         readonly NotifyIcon tray = new NotifyIcon();
@@ -1642,7 +1657,7 @@ namespace XifezApp
         void Relabel()
         {
             foreach (ToolStripItem i in tray.ContextMenuStrip.Items) if (i.Tag is string) i.Text = T((string)i.Tag);
-            foreach (TextBox t in new[] { typer, from, till }) if (t.IsHandleCreated && t.Tag is string) Native.SendMessage(t.Handle, 0x1501, (IntPtr)1, T((string)t.Tag));
+            foreach (HintBox t in new[] { typer, from, till }) if (t.Tag is string) { t.Hint = T((string)t.Tag); t.Invalidate(); }
             Invalidate();
         }
 
@@ -2171,6 +2186,7 @@ namespace XifezApp
                 }
         }
 
+        public string Page { get { return page; } }   // fuer den automatischen Test
         public void Go(string name)
         {
             if (App.Embedded && name == "Mehr") name = "";   // steht in Xob alles in der Liste
@@ -2184,12 +2200,7 @@ namespace XifezApp
         }
 
         // grauer Hinweis im leeren Feld, in der gewaehlten Sprache
-        void Hint(TextBox t, string text)
-        {
-            t.Tag = text;
-            if (t.IsHandleCreated) Native.SendMessage(t.Handle, 0x1501, (IntPtr)1, T(text));
-            else t.HandleCreated += delegate { Native.SendMessage(t.Handle, 0x1501, (IntPtr)1, T((string)t.Tag)); };
-        }
+        void Hint(HintBox t, string text) { t.Tag = text; t.Hint = T(text); }
 
         void GoBack()
         {
@@ -2660,7 +2671,7 @@ namespace XifezApp
                 Add("w" + i, new Rectangle(w - m - S(46), y - S(13), S(52), S(27)), delegate { Guard.FlipAct(n); });
                 Switch(g, w - m, y, Guard.ActOn(i));
             }
-            Choice(g, "Grösse", m, w, S(300), Sizes[Size0], delegate(int d) { Settings.Set("groesse", Math.Max(0, Math.Min(2, Size0 + d)).ToString()); });
+            Choice(g, "Größe", m, w, S(300), Sizes[Size0], delegate(int d) { Settings.Set("groesse", Math.Max(0, Math.Min(2, Size0 + d)).ToString()); });
             Choice(g, "Reihenfolge", m, w, S(338), Guard.Flag("steigerung") ? "immer fieser" : "zufällig", delegate { Guard.Flip("steigerung"); });
         }
 

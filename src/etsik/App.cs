@@ -2450,7 +2450,8 @@ namespace Loaleo
         // same measures as in Xifez: days at 58, grid from 84 to 280, columns Mon..Sun from left
         static int Head { get { return Theme.S(28); } }
         static int GridH { get { return Theme.S(196); } }
-        public static int Needed { get { return Head + GridH; } }
+        static int Tail { get { return Theme.S(10); } }   // half of the "24" below the grid
+        public static int Needed { get { return Head + GridH + Tail; } }
         int LabelW { get { return Theme.S(40); } }
 
         public WeekGrid()
@@ -2466,7 +2467,7 @@ namespace Loaleo
             return s ?? new bool[48];
         }
 
-        RectangleF Area { get { return new RectangleF(LabelW, Head, Width - LabelW - Theme.S(10), Height - Head); } }
+        RectangleF Area { get { return new RectangleF(LabelW, Head, Width - LabelW - Theme.S(10), Height - Head - Tail); } }
         float Col { get { return Area.Width / 7f; } }
 
         Point Slot(Point q)
@@ -2559,9 +2560,24 @@ namespace Loaleo
     // ==========================================================================
     // Type in times, like Xifez: from, until, days; below every time as a line, "−" removes it
     // ==========================================================================
+    // text field with a hint in a readable colour (the one of Windows is too dark on graphite)
+    class HintBox : TextBox
+    {
+        public string Hint = "";
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg != 0x000F && m.Msg != 0x0317 && m.Msg != 0x0318) return;
+            if (TextLength > 0) return;
+            using (Graphics g = m.Msg == 0x000F ? Graphics.FromHwnd(Handle) : Graphics.FromHdc(m.WParam))
+                TextRenderer.DrawText(g, Hint, Font, new Point(1, 0), Theme.P.Muted, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); if (TextLength < 2) Invalidate(); }
+    }
+
     class TypeTimes : Control
     {
-        public readonly TextBox From = new TextBox(), Till = new TextBox();
+        public readonly HintBox From = new HintBox(), Till = new HintBox();
         readonly bool[] pick = { true, true, true, true, true, false, false };
         readonly List<KeyValuePair<Rectangle, Action>> spots = new List<KeyValuePair<Rectangle, Action>>();
         Point mouse = new Point(-1, -1);
@@ -2579,8 +2595,7 @@ namespace Loaleo
                 t.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (me == From) Till.Focus(); else AddTime(); } };
                 Controls.Add(t);
             }
-            From.HandleCreated += delegate { SendMessage(From.Handle, 0x1501, (IntPtr)1, L.T("type.from")); };
-            Till.HandleCreated += delegate { SendMessage(Till.Handle, 0x1501, (IntPtr)1, L.T("type.till")); };
+            From.Hint = L.T("type.from"); Till.Hint = L.T("type.till");
         }
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
@@ -2945,6 +2960,9 @@ namespace Loaleo
         }
 
         // Xob's pictures for the automatic test
+        public string View { get { return view; } }
+        public Control Entry(string title) { foreach (Control c in body.Controls) { Row r = c as Row; if (r != null && r.Title == title) return r; } return null; }
+        public Control Back { get { return backLink; } }
         public void ShowFor(string v)
         {
             ShowView(v);
@@ -3104,7 +3122,7 @@ namespace Loaleo
             vw = Math.Min(vw, header.Width - hx - b - left);
             versionLink.SetBounds(header.Width - hx - b - vw, 0, vw, h);
             int kw = TextRenderer.MeasureText(headLink.Text ?? "", Theme.SmallBold).Width + Theme.S(8);
-            headLink.SetBounds(header.Width - hx - b - kw, 0, kw, h);
+            headLink.SetBounds(header.Width - hx - b - kw + (App.Embedded ? Theme.S(5) : 0), 0, kw, h);
             int x = hx + TextRenderer.MeasureText(App.Brand, Theme.Bold, Size.Empty, TextFormatFlags.NoPadding).Width + Theme.S(4);
             modeButton.SetBounds(x, (h - b) / 2, b, b);
             colorButton.SetBounds(x + b, (h - b) / 2, b, b);
@@ -3893,7 +3911,7 @@ namespace Loaleo
             bool linked = Zeiten.Calendar != null;
             var grid = new WeekGrid();
             grid.ReadOnly = linked;
-            Add(grid, WeekGrid.Needed + Extra, Theme.S(4));
+            Add(grid, WeekGrid.Needed + Extra, -Theme.S(6));
             var note = new Caption(false);
             note.Muted = true;
             note.TextFont = Theme.Small;
