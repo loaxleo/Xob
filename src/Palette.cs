@@ -14,15 +14,28 @@ namespace XobApp
 {
     class Command { public string Logo, Name, Sub, Right, Words; public Action Do; }
 
+    // text field with a hint in a readable colour (the one of Windows is too dark on graphite)
+    class HintBox : TextBox
+    {
+        public string Hint = "";
+        public Color HintColor;
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (TextLength > 0 || (m.Msg != 0x000F && m.Msg != 0x0317 && m.Msg != 0x0318)) return;
+            using (Graphics g = m.Msg == 0x000F ? Graphics.FromHwnd(Handle) : Graphics.FromHdc(m.WParam))
+                TextRenderer.DrawText(g, Hint, Font, new Point(1, 0), HintColor, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        }
+    }
+
     class PaletteForm : Form
     {
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
         const int Rows = 6;
         const TextFormatFlags Base = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
 
-        readonly TextBox box = new TextBox();
+        readonly HintBox box = new HintBox();
         readonly Func<List<Command>> source;
         readonly Func<string> key;
         readonly Font big, normal, small;
@@ -50,7 +63,7 @@ namespace XobApp
             box.BorderStyle = BorderStyle.None;
             box.Font = big;
             box.SetBounds(S(54), (S(56) - box.PreferredHeight) / 2, S(566), box.PreferredHeight);
-            box.TextChanged += delegate { Filter(); };
+            box.TextChanged += delegate { if (box.TextLength < 2) box.Invalidate(); Filter(); };
             Controls.Add(box);
             Deactivate += delegate { Hide(); };
         }
@@ -65,7 +78,8 @@ namespace XobApp
         public void Open(bool front)
         {
             p = Pal.Now(false);
-            box.BackColor = p.Card; box.ForeColor = p.Text;
+            box.BackColor = p.Card; box.ForeColor = p.Text; box.HintColor = p.Muted;
+            box.Hint = Tx.T("Was möchtest du tun?", "What do you want to do?");
             all = source();
             box.Text = "";
             Filter();
@@ -76,7 +90,6 @@ namespace XobApp
             }
             lastMouse = Cursor.Position;
             Show();
-            try { SendMessage(box.Handle, 0x1501, (IntPtr)1, Tx.T("Was möchtest du tun?", "What do you want to do?")); } catch (Exception) { }
             if (front) { SetForegroundWindow(Handle); Activate(); box.Focus(); }
             Invalidate();
         }

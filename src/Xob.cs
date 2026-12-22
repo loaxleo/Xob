@@ -991,7 +991,7 @@ namespace XobApp
         {
             Draw(g, Xob.Name, small, new Rectangle(S(16), S(12), S(100), S(20)), p.Soft, Lft);   // same place as in the side bar
             Draw(g, Tx.T("Was soll Xob für dich tun?", "What should Xob do for you?"), pageTitle, new Rectangle(0, S(92), w, S(42)), p.Text, Mid);
-            Draw(g, Tx.T("Alles ist aus. Später unter Einstellungen änderbar.", "Everything is off. You can change it later in Settings."), small, new Rectangle(0, S(138), w, S(20)), p.Muted, Mid);
+            Draw(g, Tx.T("Alles ist aus. Später auf der Startseite änderbar.", "Everything is off. You can change it later on the start page."), small, new Rectangle(0, S(138), w, S(20)), p.Muted, Mid);
             int tw = S(200), th = S(236), gap = S(16), x = (w - 4 * tw - 3 * gap) / 2, y = S(204);
             for (int i = 0; i < 4; i++)
             {
