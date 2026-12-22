@@ -104,8 +104,8 @@ function Invoke-Csc([string]$Out, [string]$Icon, [string[]]$Extra, [string[]]$So
     $opt = @('/nologo', '/target:winexe', '/optimize+', '/codepage:65001', "/win32icon:$Icon", "/out:$new", "/lib:$fw\WPF",
              '/r:System.dll', '/r:System.Core.dll', '/r:System.Xml.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
              '/r:Microsoft.CSharp.dll', '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll') + $Extra + $Sources
-    $out = & "$fw\csc.exe" $opt
-    if ($LASTEXITCODE -ne 0) { throw (@($out | Where-Object { $_ -match 'error' }) | Select-Object -First 1) }
+    $said = & "$fw\csc.exe" $opt   # not $out: PowerShell names ignore case
+    if ($LASTEXITCODE -ne 0) { throw (@($said | Where-Object { $_ -match 'error' }) | Select-Object -First 1) }
     Remove-Retry $Out
     Move-Item -LiteralPath $new -Destination $Out -Force
 }
