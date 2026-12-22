@@ -968,7 +968,7 @@ namespace Loaleo
 
         static readonly Dictionary<string, string> Accents = new Dictionary<string, string>
         {
-            { "himmel", "#2580C1" }, { "lavendel", "#825EB9" }, { "rose", "#B94769" },
+            { "himmel", "#2580C1" }, { "lavendel", "#825EB9" }, { "rose", "#C8285A" },
             { "sand", "#BA6826" }, { "salbei", "#48823B" }, { "graphit", "#F0EEE8" }, { "weiss", "#1C1C1A" }
         };
 

@@ -107,7 +107,7 @@ namespace XobApp
             p.Key0 = Mix(p.Card, p.Text, 0.16f);
             p.Soft = Mix(p.Muted, p.Text, 0.55f);
             p.Line = Mix(p.Card, p.Text, 0.065f);
-            p.On = Clear(XifezApp.Theme.CrossColor, p.Bg);
+            p.On = !Loaleo.Theme.Neutral && Contrast(p.Accent, p.Bg) >= 3.2 ? p.Accent : Clear(XifezApp.Theme.CrossColor, p.Bg);   // one tone where the accent is clear enough
             return p;
         }
 

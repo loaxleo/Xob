@@ -1299,7 +1299,7 @@ namespace XifezApp
         // Fenster, wenn es wacht: sanfter Ton passend zur Kreuzfarbe, wie im loaleo PC Tool
         static readonly Palette[] Awake =
         {
-            new Palette("rot", "#DDC6C8", "#E4CDCF", "#D6BEC1", "#BFA7AA", "#2A1E1F", "#674E4F", "#B94769", "#FFFFFF"),
+            new Palette("rot", "#DDC6C8", "#E4CDCF", "#D6BEC1", "#BFA7AA", "#2A1E1F", "#674E4F", "#C8285A", "#FFFFFF"),
             new Palette("orange", "#D7CABA", "#DED1C1", "#D0C3B2", "#B9AC9B", "#262118", "#605440", "#BA6826", "#FFFFFF"),
             new Palette("gelb", "#D0CEBA", "#D7D5C1", "#C8C6B2", "#B1AF9B", "#232218", "#595641", "#877600", "#FFFFFF"),
             new Palette("gruen", "#C7D0BE", "#CED7C5", "#C0C9B6", "#A9B29F", "#1E241B", "#4E5A47", "#48823B", "#FFFFFF"),

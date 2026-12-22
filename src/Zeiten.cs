@@ -65,7 +65,7 @@ namespace LoaleoZeiten
             if (!now && all != null && Math.Abs(Environment.TickCount - looked) < 300) return;   // wird beim Zeichnen oft gefragt
             looked = Environment.TickCount;
             DateTime t = Written();
-            if (all != null && t == stamp) return;
+            if (!now && all != null && t == stamp) return;   // vor dem Schreiben immer lesen: zwei Zeitstempel koennen gleich sein
             Dictionary<string, string> d = Read();
             if (d != null) { all = d; stamp = t; }
             else if (all == null) all = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
