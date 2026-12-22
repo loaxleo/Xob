@@ -2115,7 +2115,8 @@ namespace Loaleo
             float cx = Width / 2f, cy = Height / 2f, u = Math.Min(Width, Height) / 264f;
             float r = 90 * u, ticks = 110 * u;
             if (down && Available) r -= 1.5f * u;
-            Color line = Available ? p.Text : p.Muted, mark = Available ? Theme.On : p.Muted;
+            bool alive = Available || Progress >= 0 || Spin >= 0;
+            Color line = alive ? p.Text : p.Muted, mark = alive ? Theme.On : p.Muted;
 
             // centre lines, dashed
             using (var pen = new Pen(Theme.Mix(p.Bg, p.Muted, 0.5f), Math.Max(1f, u)) { DashPattern = new[] { 5f, 4f } })
@@ -2972,6 +2973,13 @@ namespace Loaleo
         {
             job = null;
             bool en = L.Code == "en";
+            if (v == "fokus")   // this PC may have no sound
+            {
+                ShowView("main");
+                dial.Available = true; dial.On = true; dial.Invalidate();
+                focusLabel.Text = L.T("main.on");
+                return;
+            }
             if (v == "running" || v == "done")
             {
                 job = new Job("cleanup", "", Path.Combine(Path.GetTempPath(), "xob-bild.txt")) { Seen = true, Step = 4, Total = 9, StepText = en ? "Emptying browser caches" : "Browser-Zwischenspeicher leeren", Done = v == "done" };
@@ -3453,7 +3461,7 @@ namespace Loaleo
                     int pw = TextRenderer.MeasureText(cancelPill.Text, Theme.Bold).Width + Theme.S(48);
                     cancelPill.SetBounds((w - pw) / 2, heroSub.Top, pw, Theme.S(38));
                     hero.Controls.Add(cancelPill);
-                    cancelPill.BringToFront();
+                    heroSub.Visible = false;   // same place
                 }
                 doneLaidOut = job.Finished;
             }

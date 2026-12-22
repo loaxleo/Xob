@@ -60,7 +60,7 @@ namespace XobApp
             ClientSize = new Size(S(640), S(420));
             big = LoaleoZeiten.Schrift.Make("Text", 16 * Shell.Scale);
             normal = LoaleoZeiten.Schrift.Make("Mittel", 14 * Shell.Scale);
-            small = LoaleoZeiten.Schrift.Make("Text", 12.4f * Shell.Scale);
+            small = LoaleoZeiten.Schrift.Make("Text", 12 * Shell.Scale);
             box.BorderStyle = BorderStyle.None;
             box.Font = big;
             box.SetBounds(S(48), (S(52) - box.PreferredHeight) / 2, S(570), box.PreferredHeight);

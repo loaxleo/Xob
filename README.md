@@ -58,3 +58,5 @@ Xob puts loaleo's small helpers into one window: **Ipmok** (formerly Etsik) for 
 **Uninstall:** Windows Settings → Apps → Xob → Uninstall.
 
 MIT License
+
+Schriften / fonts: Inter, Cal Sans (SIL Open Font License, `src/fonts`)

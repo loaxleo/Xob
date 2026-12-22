@@ -3,8 +3,8 @@
 
 # Xob 1.5.0 | 23.12.2026 | Neuer Look
 - Neue Oberfläche im Stil von coss: ruhige Karten mit Rahmen, feine Linien, klare Schalter
-- Neue Schriften: Inter für Text, Cal Sans für Titel; sie gehören nur zu Xob und werden nicht in Windows installiert
-- Der Knopf von Ipmok ist eine Zeichnung: Bei Fokus dreht sich der Zeiger, beim Aufräumen wächst das Feld mit
+- Neue Schriften: Inter für Text, Cal Sans für Titel, nur in Xob geladen
+- Ipmok-Knopf als Zeichnung: Bei Fokus dreht sich der Zeiger, beim Aufräumen wächst das Feld
 - Das Kürzel der Befehlspalette steht direkt im Suchfeld, der Akkustand neben Ipmok
 - Graphit ist dunkler, Weiß heller
 
@@ -12,7 +12,7 @@
 - Neues Symbol: der Würfel ist grau und damit auf hellem und dunklem Grund gut zu sehen
 - Tastenkürzel stehen nur noch unter Einstellungen, Updates nur noch in Xob
 - «Fokus und Xifez gemeinsam»: ein Schalter unter Einstellungen statt zwei in den Apps
-- «Schlafen lassen» wirkt sofort, auch wenn Xifez nach Plan wach wäre; Fokus aus lässt Xifez wieder schlafen
+- «Schlafen lassen» wirkt sofort, auch gegen den Plan; Fokus aus lässt Xifez wieder schlafen
 - Esc geht auf Unterseiten eine Seite zurück
 - Farbige Symbole sind in jeder Farbe klar zu erkennen, Rosé hat überall denselben Ton
 - In der Freizeit schläft auch das große Kreuz

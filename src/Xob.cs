@@ -449,7 +449,7 @@ namespace XobApp
             try { Icon = new Icon(Xob.InDir("xob.ico"), S(24), S(24)); } catch (Exception ex) { Xob.Log("logo", ex); }
             normal = LoaleoZeiten.Schrift.Make("Mittel", 14 * Scale);
             bold = LoaleoZeiten.Schrift.Make("Halbfett", 14 * Scale);
-            small = LoaleoZeiten.Schrift.Make("Text", 12.4f * Scale);
+            small = LoaleoZeiten.Schrift.Make("Text", 12 * Scale);
             tiny = LoaleoZeiten.Schrift.Make("Mittel", 11.4f * Scale);
             title = LoaleoZeiten.Schrift.Make("Halbfett", 16 * Scale);
             brand = LoaleoZeiten.Schrift.Make("Titel", 18 * Scale);
@@ -1001,7 +1001,7 @@ namespace XobApp
             line("updates", "Updates", UpdateModeName(), delegate { NextUpdateMode(); });
             Rectangle sw = line("autostart", Tx.T("Mit Windows starten", "Start with Windows"), null, delegate { Settings.Set("autostart", Autostart.On ? "0" : "1"); Background(); Invalidate(); });
             Switch(g, p, sw, Autostart.On);
-            sw = line("palette", Tx.T("Befehlspalette\nAlles per Tastatur, auch bei geschlossenem Fenster", "Command palette\nEverything by keyboard, even with the window closed"), null, delegate { TurnPalette(!Settings.On("palette")); });
+            sw = line("palette", Tx.T("Befehlspalette\nAlles per Tastatur, auch ohne offenes Fenster", "Command palette\nEverything by keyboard, window open or not"), null, delegate { TurnPalette(!Settings.On("palette")); });
             Switch(g, p, sw, Settings.On("palette"));
             if (both)
             {
@@ -1195,7 +1195,7 @@ namespace XobApp
                 bool active = look == "graphit" || look == "himmel" || look == "sand";
                 XifezApp.Guard.Awake = active; muted = active;
                 LookChanged();
-                foreach (string pg in new[] { "start", "home", "taste", "etsik", "etsik-battery", "etsik-times", "etsik-type", "etsik-rules", "etsik-calendar", "etsik-auto", "etsik-startup", "etsik-running", "etsik-done", "etsik-result", "etsik-startupfull", "etsik-batteryfull", "etsik-hogs", "etsik-hog", "xifez", "xifez-Zeiten", "xifez-Seiten", "xifez-Animationen", "xifez-Zeit eintippen", "xifez-Kalender", "xifez-Wo", "settings", "news" })
+                foreach (string pg in new[] { "start", "home", "taste", "etsik", "etsik-battery", "etsik-times", "etsik-type", "etsik-rules", "etsik-calendar", "etsik-auto", "etsik-startup", "etsik-fokus", "etsik-running", "etsik-done", "etsik-result", "etsik-startupfull", "etsik-batteryfull", "etsik-hogs", "etsik-hog", "xifez", "xifez-Zeiten", "xifez-Seiten", "xifez-Animationen", "xifez-Zeit eintippen", "xifez-Kalender", "xifez-Wo", "settings", "news" })
                 {
                     string[] sub = pg.Split('-');
                     if (sub[0] == "xifez" && xifez != null) xifez.Go(sub.Length > 1 ? sub[1] : "");
