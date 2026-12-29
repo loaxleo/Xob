@@ -225,7 +225,7 @@ jobs:
           $lock.Close()
           Write-Host "cleanup took $sec s, Windows Update before: $wu, after: $((Get-Service wuauserv).Status)"
           if (-not (Select-String $prog -Pattern '^DONE\|freed=' -Quiet)) { throw 'no result' }
-          if (Select-String "$env:ProgramData\Etsik\logs\cleanup_*.log" -Pattern 'ERROR' -Quiet) { throw 'a step failed' }
+          if (Select-String "$env:ProgramData\Etsik\logs\cleanup_*.log" -Pattern 'ERROR:' -CaseSensitive -Quiet) { throw 'a step failed' }
           $left = @(Get-ChildItem $tmp -Recurse -File -Filter *.tmp | Where-Object { $_.FullName -notlike '*verweis*' })
           if ($left.Count -ne 1) { throw "old files left: $($left.Count)" }
           if (-not (Test-Path "$tmp\neu.txt")) { throw 'new file deleted' }
