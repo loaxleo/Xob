@@ -1,0 +1,22 @@
+name: Messung
+on:
+  push:
+    branches: [messung]
+jobs:
+  alt:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Altes Aufraeumen, Zeit je Schritt
+        shell: powershell
+        run: |
+          $f = "$env:ProgramData\Etsik\progress\cleanup.txt"
+          $p = Start-Process powershell.exe -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File src\etsik\Clean-CDrive.ps1 -Progress -Auto' -WindowStyle Hidden -PassThru
+          $t = Get-Date; $n = 0
+          while (((Get-Date) - $t).TotalMinutes -lt 25) {
+            if (Test-Path $f) { $l = @(Get-Content $f -Encoding UTF8); while ($n -lt $l.Count) { Write-Host ("{0,6:N0} s  {1}" -f ((Get-Date) - $t).TotalSeconds, $l[$n]); $n++ } }
+            if ($p.HasExited) { break }; Start-Sleep 1
+          }
+          Write-Host ("Ende nach {0:N0} s, beendet: {1}" -f ((Get-Date) - $t).TotalSeconds, $p.HasExited)
+          Get-ScheduledTask -TaskPath '\Microsoft\Windows\Servicing\' | Format-List TaskName, State
