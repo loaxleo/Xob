@@ -1,11 +1,13 @@
 ﻿<#
     Ipmok - Clean up C:
-    Temp files, update/delivery-optimization caches, shader caches, browser caches,
-    WinSxS (DISM), optionally Windows.old, hibernation and restore points.
+    Fast and always with an end: only deletes files directly, starts no long Windows tools.
+    A step gets at most $StepSeconds; what is left then is done next time. Cancel works at any moment.
+    Not in here on purpose: the component store (DISM) and Disk Cleanup (cleanmgr). They took longer
+    than everything else together and could hang; Windows cleans the component store by itself.
 
-    -Auto       run without questions (answers from $AutoConfig), one confirmation first
+    -Auto       from the app: runs without questions
     -Scheduled  started by the monthly reminder task: only asks when a cleanup is due
-    -Progress   no window: progress and questions go to the app (see Lang.ps1)
+    -Progress   no window: progress goes to the app (see Lang.ps1)
 #>
 param(
     [switch]$Auto,
@@ -17,193 +19,163 @@ param(
 
 . (Join-Path $PSScriptRoot 'Lang.ps1')
 
-# ==============================================================================
-# ANSWERS FOR AUTOMATIC MODE  ($true = yes, $false = no)
-# ==============================================================================
-$AutoConfig = @{
-    Basic         = $true    # temp folders, crash dumps
-    RecycleBin    = $true    # empty the recycle bin
-    Caches        = $true    # Windows Update, delivery optimization, shader caches
-    Browser       = $true    # browser caches (running browsers are skipped)
-    Spotify       = $true    # Spotify cache (only if Spotify is closed)
-    AppCaches     = $true    # pip, npm, VS Code C++, Arduino downloads, Bambu Studio logs, old update installers
-    Cleanmgr      = $true    # Windows Disk Cleanup
-    WindowsOld    = $false   # !! delete Windows.old -> no way back to the previous Windows version
-    DISM          = $true    # clean up the WinSxS component store
-    ResetBase     = $false   # !! installed updates can no longer be uninstalled
-    Hibernation   = 'N'      # 'O' = off, 'R' = reduced, 'N' = no change
-    RestoreDelete = $false   # !! delete ALL restore points (and create a fresh one)
-    RestoreLimit  = $true    # limit restore points to 5 %
-    StorageSense  = $true    # weekly Storage Sense
-    LargeFiles    = $false   # list of large files (nobody reads it in automatic mode)
-}
 $IntervalDays = 28
+$StepSeconds  = 60
+$TotalSteps   = 6
+$SysDrive     = $env:SystemDrive
+$Sys32        = "$env:WINDIR\System32"
 $SecureDir    = Join-Path $env:ProgramData 'Etsik'      # admin-only folder
 $StateFile    = Join-Path $SecureDir 'last-cleanup.txt'
-$LogDir       = Join-Path $SecureDir 'logs'
-$Title        = "Ipmok - $(T 'cl.title')"
-$PsExe        = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
-$ProgressPath = Join-Path $SecureDir 'progress\cleanup.txt'
+$LogFile      = Join-Path $SecureDir ("logs\cleanup_{0:yyyyMMdd_HHmm}.log" -f (Get-Date))
+$PsExe        = "$Sys32\WindowsPowerShell\v1.0\powershell.exe"
 $AppExe       = Join-Path $env:LOCALAPPDATA 'Programs\Xob\etsik\etsik.exe'
-$TotalSteps   = 12
-$Culture      = [Globalization.CultureInfo]::GetCultureInfo($(if ($script:LangCode -eq 'en') { 'en-US' } else { 'de-DE' }))
 
-function Get-LastRun {
-    try { return [datetime]::Parse((Get-Content -LiteralPath $StateFile -ErrorAction Stop | Select-Object -First 1)) }
-    catch { return [datetime]::MinValue }   # never ran -> due now
-}
+function Get-FreeSpaceGB { [math]::Round((New-Object IO.DriveInfo $SysDrive).AvailableFreeSpace / 1GB, 2) }
+
 function Set-LastRun {
-    # Only works elevated (the folder is admin-only) - all cleanups run elevated
     New-Item -ItemType Directory -Path $SecureDir -Force -ErrorAction SilentlyContinue | Out-Null
     (Get-Date).ToString('o') | Set-Content -LiteralPath $StateFile -ErrorAction SilentlyContinue
 }
 
 # ==============================================================================
-# 0. CONFIRMATION & ADMIN RIGHTS
+# REMINDER (monthly task) & ADMIN RIGHTS
 # ==============================================================================
-Add-Type -AssemblyName System.Windows.Forms
-
-function Show-Box {
-    param([string]$Text, [string]$Buttons = 'OK', [string]$Icon = 'Information')
-    # Invisible topmost owner so the box never ends up behind other windows
-    $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }
-    $result = [System.Windows.Forms.MessageBox]::Show($owner, $Text, $Title, $Buttons, $Icon)
-    $owner.Dispose()
-    return $result
-}
-
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-$isAdmin   = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { exit 3 }   # always started elevated
 
-# Automatic mode: ask BEFORE the admin prompt
-if ($Progress -and -not $Scheduled) { $Confirmed = $true }
-if ($Auto -and -not $Confirmed) {
-    $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'"
-    $free = [math]::Round($disk.FreeSpace / 1GB, 1)
+if ($Scheduled) {
+    # Only ask when the last cleanup is long enough ago; a missed date (PC was off) is caught up at the next start.
+    $last = [datetime]::MinValue
+    try { $last = [datetime]::Parse((Get-Content -LiteralPath $StateFile -ErrorAction Stop | Select-Object -First 1)) } catch { }
+    if ((Get-Date) -lt $last.AddDays($IntervalDays)) { exit }
+    $culture  = [Globalization.CultureInfo]::GetCultureInfo($(if ($script:LangCode -eq 'en') { 'en-US' } else { 'de-DE' }))
+    $lastText = if ($last -eq [datetime]::MinValue) { T 'cl.never' } else { $last.ToString('d', $culture) }
 
-    if ($Scheduled) {
-        # Reminder task: only ask when the last cleanup is long enough ago.
-        # A missed date (PC was off) is caught up at the next start.
-        $last = Get-LastRun
-        if ((Get-Date) -lt $last.AddDays($IntervalDays)) { exit }
-        $lastText = if ($last -eq [datetime]::MinValue) { T 'cl.never' } else { $last.ToString('d', $Culture) }
-        $answer = Show-Box -Buttons 'YesNoCancel' -Icon 'Question' -Text (T 'cl.reminder' $lastText $env:SystemDrive $free $IntervalDays)
-        switch ($answer) {
-            'Yes'    { }
-            'Cancel' { Set-LastRun; exit }
-            default  { exit }
-        }
-    } else {
-        $answer = Show-Box -Text (T 'cl.confirm' $env:SystemDrive $free) -Buttons 'YesNo' -Icon 'Question'
-        if ($answer -ne 'Yes') { exit }
-    }
-    $Confirmed = $true
-}
+    Add-Type -AssemblyName System.Windows.Forms
+    $owner  = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }   # never behind other windows
+    $answer = [System.Windows.Forms.MessageBox]::Show($owner, (T 'cl.reminder' $lastText $SysDrive (Get-FreeSpaceGB) $IntervalDays), "Ipmok - $(T 'cl.title')", 'YesNoCancel', 'Question')
+    $owner.Dispose()
+    if ($answer -eq 'Cancel') { Set-LastRun }
+    if ($answer -ne 'Yes') { exit }
 
-# The reminder task: continue without a window and open the app, which shows the progress
-if ($Scheduled -and $isAdmin) {
+    # continue without a window and open the app (via Explorer -> as the normal user), which shows the progress
     Start-Process -FilePath $PsExe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Auto -Confirmed -Progress"
-    # via Explorer -> the app runs as the normal user, not elevated
     if (Test-Path -LiteralPath $AppExe) { Start-Process -FilePath "$env:WINDIR\explorer.exe" -ArgumentList "`"$AppExe`"" }
     exit
-}
-
-if (-not $isAdmin -and $Progress) { exit 3 }   # the app always starts this elevated
-if (-not $isAdmin) {
-    $switches = @()
-    if ($Auto)      { $switches += '-Auto' }
-    if ($Confirmed) { $switches += '-Confirmed' }
-    try {
-        Start-Process $PsExe -Verb RunAs -ErrorAction Stop -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" " + ($switches -join ' '))
-    } catch { }   # admin prompt declined
-    exit
-}
-
-$Host.UI.RawUI.WindowTitle = $Title
-$SysDrive = $env:SystemDrive
-if ($Progress) { Start-Progress $ProgressPath $Answers }
-
-New-Item -ItemType Directory -Path $LogDir -Force -ErrorAction SilentlyContinue | Out-Null
-Start-Transcript -Path (Join-Path $LogDir ("cleanup_{0:yyyyMMdd_HHmm}.log" -f (Get-Date))) | Out-Null
-
-# Warn if elevated with a DIFFERENT admin account: user caches and Storage Sense would hit that account
-$runUser     = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$consoleUser = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).UserName
-if ($consoleUser -and ($consoleUser -ne $runUser)) {
-    Write-Warning (T 'cl.otheruser' $runUser $consoleUser)
 }
 
 # ==============================================================================
 # HELPERS
 # ==============================================================================
-function Get-FreeSpaceGB {
-    $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$SysDrive'"
-    return [math]::Round($disk.FreeSpace / 1GB, 2)
+$Clock     = [Diagnostics.Stopwatch]::StartNew()
+$LastLook  = 0
+$StepEnd   = [long]0
+$Restart   = @()      # services that were running and must run again
+
+function Write-Log([string]$Text) {
+    try { [IO.File]::AppendAllText($LogFile, ("{0,6:N1} s  {1}`r`n" -f $Clock.Elapsed.TotalSeconds, $Text)) } catch { }
 }
 
-function Get-ItemsNoReparse {
-    # Recursive listing that NEVER follows junctions/symlinks
-    # (Remove-Item -Recurse in PS 5.1 could otherwise delete targets outside the folder)
-    param([string]$Dir)
-    Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue | ForEach-Object {
-        if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
-        $_
-        if ($_.PSIsContainer) { Get-ItemsNoReparse -Dir $_.FullName }
+# looks for "cancel" a few times per second; false when the time of this step is over
+function Test-GoOn {
+    $ms = $Clock.ElapsedMilliseconds
+    if ($ms - $script:LastLook -ge 250) {
+        $script:LastLook = $ms
+        if (Test-Cancel) { throw 'ipmok-cancel' }
+    }
+    return ($ms -lt $script:StepEnd)
+}
+
+# starts a Windows tool without a window; it never runs longer than $Seconds
+function Invoke-Tool([string]$Exe, [string]$Arguments, [int]$Seconds) {
+    $psi = New-Object Diagnostics.ProcessStartInfo $Exe, $Arguments
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $p = [Diagnostics.Process]::Start($psi)
+    $end = $Clock.ElapsedMilliseconds + 1000 * $Seconds
+    try {
+        while (-not $p.WaitForExit(200)) {
+            if (-not (Test-GoOn) -or $Clock.ElapsedMilliseconds -gt $end) { Write-Log "stopped (time): $Exe $Arguments"; return $false }
+        }
+        return ($p.ExitCode -eq 0)
+    } finally {
+        if (-not $p.HasExited) { try { $p.Kill() } catch { } }
+        $p.Dispose()
     }
 }
 
-function Remove-FolderContentsSafe {
-    param (
-        [string]$Path,
-        [string]$Description,
-        [int]$OlderThanDays = 0   # e.g. 1 = only files older than 24 h (don't disturb running installers)
-    )
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    Write-Host "  -> $(T 'cl.cleaning' $Description $Path)" -ForegroundColor Gray
-
-    $cutoff = (Get-Date).AddDays(-$OlderThanDays)
-    $items  = @(Get-ItemsNoReparse -Dir $Path)
-    $bytes = 0; $skipped = 0
-
-    # 1) Delete files one by one -> locked files don't block the rest of the folder
-    foreach ($f in ($items | Where-Object { -not $_.PSIsContainer -and $_.LastWriteTime -lt $cutoff })) {
-        try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $bytes += $f.Length }
-        catch { $skipped++ }
-    }
-    # 2) Remove empty folders from the inside out
-    $dirs = $items | Where-Object { $_.PSIsContainer } | Sort-Object { $_.FullName.Length } -Descending
-    foreach ($d in $dirs) {
-        if (-not (Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue)) {
-            Remove-Item -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue
+# Deletes the contents of a folder, file by file: locked files are skipped, junctions and
+# symlinks are NEVER followed. $OlderThanDays 1 = only files older than 24 h (running installers).
+function Remove-Contents([string]$Path, [int]$OlderThanDays = 0) {
+    if (-not [IO.Directory]::Exists($Path)) { return }
+    if ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) { return }
+    $t0 = $Clock.ElapsedMilliseconds
+    $cutoff  = [datetime]::UtcNow.AddDays(-$OlderThanDays)
+    $bytes = [long]0; $count = 0; $skipped = 0; $inTime = $true
+    $todo = New-Object 'Collections.Generic.Stack[string]'
+    $dirs = New-Object 'Collections.Generic.List[string]'
+    $todo.Push($Path)
+    while ($inTime -and $todo.Count) {
+        $here = $todo.Pop()
+        try { $entries = (New-Object IO.DirectoryInfo $here).GetFileSystemInfos() } catch { $skipped++; continue }
+        foreach ($e in $entries) {
+            if (-not (Test-GoOn)) { $inTime = $false; break }
+            if ($e.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            if ($e -is [IO.DirectoryInfo]) {
+                $todo.Push($e.FullName)
+                if ($e.LastWriteTimeUtc -lt $cutoff) { $dirs.Add($e.FullName) }
+                continue
+            }
+            if ($e.LastWriteTimeUtc -ge $cutoff) { continue }
+            try {
+                $size = $e.Length
+                if ($e.Attributes -band [IO.FileAttributes]::ReadOnly) { $e.Attributes = 'Normal' }
+                $e.Delete(); $bytes += $size; $count++
+            } catch { $skipped++ }
         }
     }
-    Write-Host ("     " + (T 'cl.removed' ('{0:N0}' -f ($bytes / 1MB)) $skipped)) -ForegroundColor DarkGray
-}
-
-function Test-ProcessRunning {
-    param([string[]]$Names)
-    return [bool](Get-Process -Name $Names -ErrorAction SilentlyContinue)
+    # empty folders from the inside out; Delete($d, $false) refuses folders that are not empty
+    for ($i = $dirs.Count - 1; $i -ge 0 -and (Test-GoOn); $i--) { try { [IO.Directory]::Delete($dirs[$i], $false) } catch { } }
+    Write-Log ("{0:N0} MB, {1} files, {2} skipped, {3:N1} s{4}: {5}" -f ($bytes / 1MB), $count, $skipped, (($Clock.ElapsedMilliseconds - $t0) / 1000), $(if ($inTime) { '' } else { ' (time is over)' }), $Path)
 }
 
 function Test-PlainFolder([string]$Path) {
     # exists and is not redirected (junction/symlink) anywhere below the user profile -
     # this script runs elevated and must not be led to another place
-    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return $false }
+    if (-not [IO.Directory]::Exists($Path)) { return $false }
     $p = $Path
     while ($p -and $p.Length -gt $env:USERPROFILE.Length) {
-        $item = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
-        if (-not $item -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+        try { if ([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint) { return $false } } catch { return $false }
         $p = Split-Path $p -Parent
     }
     return $true
 }
 
-function Clear-AppFolder {
-    # cache folder of one app; skipped while the app is running
-    param([string]$Path, [string]$Name, [string[]]$Processes, [int]$OlderThanDays = 0)
-    if (-not (Test-PlainFolder $Path)) { return }
-    if (Test-ProcessRunning $Processes) { Write-Host "  !! $(T 'cl.running' $Name)" -ForegroundColor DarkYellow; return }
-    Remove-FolderContentsSafe -Path $Path -Description $Name -OlderThanDays $OlderThanDays
+# cache folders in the user profile; skipped while one of the programs is running
+function Clear-UserCache([string[]]$Paths, [string[]]$Processes = @(), [int]$OlderThanDays = 0) {
+    $there = @($Paths | Where-Object { Test-PlainFolder $_ })
+    if (-not $there) { return }
+    if ($Processes -and (Get-Process -Name $Processes -ErrorAction SilentlyContinue)) { Write-Log "is running, skipped: $($Processes[0])"; return }
+    foreach ($p in $there) { Remove-Contents $p $OlderThanDays }
+}
+
+function Stop-ServiceFor([string]$Name) {
+    # true when the service stands still; never waits longer than 15 s
+    $s = Get-Service -Name $Name -ErrorAction SilentlyContinue
+    if (-not $s -or $s.Status -eq 'Stopped') { return $true }
+    $script:Restart += $Name
+    Invoke-Tool "$Sys32\sc.exe" "stop $Name" 5 | Out-Null
+    for ($i = 0; $i -lt 60; $i++) {
+        $s.Refresh(); if ($s.Status -eq 'Stopped') { return $true }
+        if (-not (Test-GoOn)) { break }
+        Start-Sleep -Milliseconds 250
+    }
+    Write-Log "service does not stop: $Name"
+    return $false
+}
+
+function Restore-Services {
+    foreach ($n in $script:Restart) { try { Start-Process "$Sys32\sc.exe" "start $n" -WindowStyle Hidden } catch { } }
+    $script:Restart = @()
 }
 
 function Remove-OldInstallers {
@@ -235,362 +207,126 @@ function Remove-OldInstallers {
 
     foreach ($f in $found) {
         if (-not $f -or $f.LastWriteTime -ge $old -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
-        $mb = '{0:N0}' -f ($f.Length / 1MB); $skipped = 0
-        Write-Host "  -> $(T 'cl.cleaning' (T 'cl.d.installer') $f.FullName)" -ForegroundColor Gray
-        try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop } catch { $mb = 0; $skipped = 1 }
-        Write-Host ("     " + (T 'cl.removed' $mb $skipped)) -ForegroundColor DarkGray
+        $mb = $f.Length / 1MB
+        try { $f.Delete(); Write-Log ("{0:N0} MB: {1}" -f $mb, $f.FullName) } catch { Write-Log "locked: $($f.FullName)" }
     }
 }
 
-function Ask-YesNo {
-    param ([string]$Question, [string]$Key)
-    $y = T 'key.yes'; $n = T 'key.no'
-    if ($Auto) {
-        $a = [bool]$AutoConfig[$Key]
-        Write-Host ("$Question [AUTO: {0}]" -f $(if ($a) { $y } else { $n })) -ForegroundColor DarkCyan
-        return $a
+# one step of the app's scale; an error only ends this step, not the cleanup
+$script:StepNo = 0
+function Step([string]$Text, [scriptblock]$Do) {
+    $script:StepNo++
+    $script:LastLook = 0
+    $script:StepEnd = [long]::MaxValue
+    Test-GoOn | Out-Null
+    $script:StepEnd = $Clock.ElapsedMilliseconds + 1000 * $StepSeconds
+    Send-Progress 'STEP' $script:StepNo $TotalSteps $Text
+    Write-Log "--- $Text"
+    try { & $Do } catch {
+        if ("$_" -eq 'ipmok-cancel') { throw }
+        Write-Log "ERROR: $_ $($_.InvocationInfo.PositionMessage)"
     }
-    if ($Progress) {
-        $r = Wait-Answer 'yesno' $Question.Trim()
-        if ($r -eq 'cancel' -or $null -eq $r) { Stop-Cleanup }
-        return ($r -eq 'yes')
-    }
-    while ($true) {
-        $choice = (Read-Host "$Question [$y/$n]").Trim()
-        if ($choice -match '^[YyJj]$') { return $true }
-        if ($choice -match '^[Nn]$')   { return $false }
-    }
-}
-
-function Ask-Choice {
-    param ([string]$Question, [string[]]$Options, [string]$Key)
-    if ($Auto) {
-        Write-Host "$Question [AUTO: $($AutoConfig[$Key])]" -ForegroundColor DarkCyan
-        return $AutoConfig[$Key]
-    }
-    if ($Progress) {
-        $labels = $Options | ForEach-Object { "$_=$(T ('cl.choice.' + $_.ToLower()))" }
-        $r = Wait-Answer 'choice' $Question.Trim() $labels
-        if ($r -eq 'cancel' -or $null -eq $r) { Stop-Cleanup }
-        if ($Options -contains $r) { return $r }
-        return $Options[-1]
-    }
-    while ($true) {
-        $c = (Read-Host "$Question [$($Options -join '/')]").Trim().ToUpper()
-        if ($Options -contains $c) { return $c }
-    }
-}
-
-# next step for the app's scale; stops here when the app asked to cancel
-function Step([int]$N, [string]$Text) {
-    if (-not $Progress) { return }
-    if (Test-Cancel) { Stop-Cleanup }
-    Send-Progress 'STEP' $N $TotalSteps $Text
-}
-
-function Stop-Cleanup {
-    $now = Get-FreeSpaceGB
-    $freed = [math]::Round($now - $startFreeGB, 2)
-    Send-Progress 'DONE' 'cancelled=1' "freed=$freed" "free=$now"   # "$x" always writes 1.23 (not 1,23)
-    Stop-Transcript | Out-Null
-    exit
-}
-
-if (-not $Auto) { Clear-Host }
-Write-Host ""
-Write-Host "  Ipmok - $((T 'cl.title').ToUpper())" -ForegroundColor White
-Write-Host "  ------------------------------------------------------------" -ForegroundColor DarkGray
-Write-Host ""
-
-$startFreeGB = Get-FreeSpaceGB
-Write-Host "$(T 'cl.free' $SysDrive $startFreeGB)`n" -ForegroundColor Green
-
-# ==============================================================================
-# PHASE 1: BASIC CLEANUP
-# ==============================================================================
-Step 1 (T 'cl.s.temp')
-Write-Host (T 'cl.p1') -ForegroundColor Yellow
-if (Ask-YesNo (T 'cl.p1.ask') -Key Basic) {
-    Remove-FolderContentsSafe -Path "$env:windir\Temp"             -Description (T 'cl.d.wintemp') -OlderThanDays 1
-    Remove-FolderContentsSafe -Path $env:TEMP                      -Description (T 'cl.d.usertemp') -OlderThanDays 1
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\CrashDumps" -Description (T 'cl.d.dumps')
-    # Prefetch is deliberately NOT deleted: hardly any space, and apps start slower until Windows rebuilds it.
-    Write-Host "$(T 'cl.phase.done' 1 (Get-FreeSpaceGB))`n" -ForegroundColor Green
-} else {
-    Write-Host "$(T 'cl.phase.skipped' 1)`n" -ForegroundColor DarkGray
-}
-
-Step 2 (T 'cl.s.bin')
-if (Ask-YesNo (T 'cl.bin.ask') -Key RecycleBin) {
-    Clear-RecycleBin -Force -ErrorAction SilentlyContinue
-    Write-Host "  -> $(T 'cl.bin.done')`n" -ForegroundColor Green
 }
 
 # ==============================================================================
-# PHASE 2: UPDATE, GPU & APP CACHES
+# CLEANUP
 # ==============================================================================
-Step 3 (T 'cl.s.caches')
-Write-Host (T 'cl.p2') -ForegroundColor Yellow
-if (Ask-YesNo (T 'cl.p2.ask') -Key Caches) {
-    # Windows Update: stop wuauserv AND BITS, otherwise files are locked
-    Write-Host "  -> $(T 'cl.wu.stop')" -ForegroundColor Gray
-    Stop-Service -Name wuauserv, bits -Force -ErrorAction SilentlyContinue
-    Remove-FolderContentsSafe -Path "$env:windir\SoftwareDistribution\Download" -Description (T 'cl.d.wucache')
-    Start-Service -Name bits, wuauserv -ErrorAction SilentlyContinue
+if ($Progress) { Start-Progress (Join-Path $SecureDir 'progress\cleanup.txt') $Answers }
+New-Item -ItemType Directory -Path (Split-Path $LogFile) -Force -ErrorAction SilentlyContinue | Out-Null
+try { (Get-Process -Id $PID).PriorityClass = 'Normal' } catch { }   # started by a task: Windows would slow it down
 
-    # Delivery optimization: official cmdlet instead of deleting the folder (the service keeps files open)
-    if (Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) {
-        Write-Host "  -> $(T 'cl.do')" -ForegroundColor Gray
-        Delete-DeliveryOptimizationCache -Force -ErrorAction SilentlyContinue
+$local = $env:LOCALAPPDATA
+$low   = "$env:USERPROFILE\AppData\LocalLow"
+$start = Get-FreeSpaceGB
+Write-Log "$([Security.Principal.WindowsIdentity]::GetCurrent().Name), free: $start GB"
+
+try {
+    Step (T 'cl.s.temp') {
+        Remove-Contents "$env:WINDIR\Temp" 1
+        Remove-Contents ([IO.Path]::GetFullPath($env:TEMP)) 1
+        Clear-UserCache "$local\CrashDumps"
+        # Prefetch is deliberately NOT deleted: hardly any space, and apps start slower until Windows rebuilds it.
     }
 
-    # GPU shader caches
-    $localLow = "$env:USERPROFILE\AppData\LocalLow"
-    $shader = T 'cl.d.shader'
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\NVIDIA\DXCache"          -Description "NVIDIA DX $shader"
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\NVIDIA\GLCache"          -Description "NVIDIA GL $shader"
-    Remove-FolderContentsSafe -Path "$localLow\NVIDIA\PerDriverVersion\DXCache" -Description "NVIDIA DX $shader"
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\AMD\DxCache"             -Description "AMD DX $shader"
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\AMD\DxcCache"            -Description "AMD DXC $shader"
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\AMD\VkCache"             -Description "AMD Vulkan $shader"
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\AMD\GLCache"             -Description "AMD GL $shader"
-    Remove-FolderContentsSafe -Path "$localLow\Intel\ShaderCache"               -Description "Intel $shader"
-    Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\D3DSCache"               -Description "Windows D3D $shader"
+    Step (T 'cl.s.bin') {
+        Invoke-Tool $PsExe '-NoProfile -NonInteractive -Command "Clear-RecycleBin -Force -ErrorAction SilentlyContinue"' $StepSeconds | Out-Null
+    }
 
-    Write-Host "$(T 'cl.phase.done' 2 (Get-FreeSpaceGB))`n" -ForegroundColor Green
-} else {
-    Write-Host "$(T 'cl.phase.skipped' 2)`n" -ForegroundColor DarkGray
-}
+    Step (T 'cl.s.caches') {
+        Clear-UserCache @("$local\NVIDIA\DXCache", "$local\NVIDIA\GLCache", "$low\NVIDIA\PerDriverVersion\DXCache",
+            "$local\AMD\DxCache", "$local\AMD\DxcCache", "$local\AMD\VkCache", "$local\AMD\GLCache",
+            "$low\Intel\ShaderCache", "$local\D3DSCache")
+        # Windows Update: only when both services really stand still, otherwise an update is being loaded
+        $still = (Stop-ServiceFor 'wuauserv') -and (Stop-ServiceFor 'bits')
+        if ($still) { Remove-Contents "$env:WINDIR\SoftwareDistribution\Download" }
+        Restore-Services
+        # Delivery optimization: official cmdlet instead of deleting the folder (the service keeps files open)
+        Invoke-Tool $PsExe '-NoProfile -NonInteractive -Command "Delete-DeliveryOptimizationCache -Force -ErrorAction SilentlyContinue"' 20 | Out-Null
+    }
 
-# ------------------------------------------------------------------------------
-# PHASE 2b: BROWSER, SPOTIFY & APP CACHES
-# ------------------------------------------------------------------------------
-Step 4 (T 'cl.s.browser')
-Write-Host (T 'cl.p2b') -ForegroundColor Yellow
-if (Ask-YesNo (T 'cl.browser.ask') -Key Browser) {
-    $chromium = @(
-        @{ Name = "Edge";   Proc = "msedge"; Root = "$env:LOCALAPPDATA\Microsoft\Edge\User Data" },
-        @{ Name = "Chrome"; Proc = "chrome"; Root = "$env:LOCALAPPDATA\Google\Chrome\User Data" },
-        @{ Name = "Brave";  Proc = "brave";  Root = "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data" },
-        @{ Name = "Vivaldi"; Proc = "vivaldi"; Root = "$env:LOCALAPPDATA\Vivaldi\User Data" }
-    )
-    foreach ($b in $chromium) {
-        if (-not (Test-Path $b.Root)) { continue }
-        if (Test-ProcessRunning $b.Proc) { Write-Host "  !! $(T 'cl.running' $b.Name)" -ForegroundColor DarkYellow; continue }
-        # Profiles: "Default", "Profile 1", ...
-        Get-ChildItem -LiteralPath $b.Root -Directory -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' } | ForEach-Object {
-                foreach ($sub in 'Cache', 'Code Cache', 'GPUCache') {
-                    Remove-FolderContentsSafe -Path (Join-Path $_.FullName $sub) -Description "$($b.Name) $sub ($($_.Name))"
-                }
+    Step (T 'cl.s.browser') {
+        foreach ($b in @(
+            @('msedge',  "$local\Microsoft\Edge\User Data"),
+            @('chrome',  "$local\Google\Chrome\User Data"),
+            @('brave',   "$local\BraveSoftware\Brave-Browser\User Data"),
+            @('vivaldi', "$local\Vivaldi\User Data"))) {
+            # profiles: "Default", "Profile 1", ...; logins and history are not in these folders
+            $caches = foreach ($d in (Get-ChildItem -LiteralPath $b[1] -Directory -ErrorAction SilentlyContinue)) {
+                if ($d.Name -eq 'Default' -or $d.Name -like 'Profile *') { foreach ($s in 'Cache', 'Code Cache', 'GPUCache') { Join-Path $d.FullName $s } }
             }
-    }
-    $ffProfiles = "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles"
-    if (Test-Path $ffProfiles) {
-        if (Test-ProcessRunning 'firefox') { Write-Host "  !! $(T 'cl.running' 'Firefox')" -ForegroundColor DarkYellow }
-        else {
-            Get-ChildItem -LiteralPath $ffProfiles -Directory | ForEach-Object {
-                Remove-FolderContentsSafe -Path (Join-Path $_.FullName 'cache2') -Description "Firefox cache ($($_.Name))"
-            }
+            if ($caches) { Clear-UserCache $caches $b[0] }
         }
+        $caches = Get-ChildItem -LiteralPath "$local\Mozilla\Firefox\Profiles" -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'cache2' }
+        if ($caches) { Clear-UserCache $caches 'firefox' }
     }
-}
 
-Step 5 (T 'cl.s.spotify')
-if (Ask-YesNo (T 'cl.spotify.ask') -Key Spotify) {
-    if (Test-ProcessRunning 'Spotify') { Write-Host "  !! $(T 'cl.running' 'Spotify')" -ForegroundColor DarkYellow }
-    else {
-        Remove-FolderContentsSafe -Path "$env:LOCALAPPDATA\Spotify\Data" -Description "Spotify cache"
-        Get-ChildItem -Path "$env:LOCALAPPDATA\Packages" -Filter "SpotifyAB.SpotifyMusic*" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-            Remove-FolderContentsSafe -Path (Join-Path $_.FullName "LocalCache\Spotify\Data") -Description "Spotify (Store) cache"
+    Step (T 'cl.s.apps') {
+        # All of this is rebuilt or downloaded again when needed; settings, boards and projects stay
+        $spotify = @("$local\Spotify\Data") + @(Get-ChildItem -LiteralPath "$local\Packages" -Filter 'SpotifyAB.SpotifyMusic*' -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object { Join-Path $_.FullName 'LocalCache\Spotify\Data' })
+        Clear-UserCache $spotify 'Spotify'
+        Clear-UserCache "$local\pip\cache" @('pip', 'python')
+        Clear-UserCache "$local\npm-cache\_cacache" 'node'
+        Clear-UserCache "$local\Microsoft\vscode-cpptools\ipch" @('Code', 'Code - Insiders', 'VSCodium', 'cpptools')
+        Clear-UserCache @("$local\Arduino15\staging\packages", "$local\Arduino15\staging\libraries") @('Arduino IDE', 'arduino', 'arduino-cli')
+        Clear-UserCache "$env:APPDATA\BambuStudio\log" 'bambu-studio' 7
+        Remove-OldInstallers
+    }
+
+    Step (T 'cl.s.windows') {
+        # what Disk Cleanup deleted and is worth it: error reports, memory dumps, Internet cache of Windows
+        foreach ($r in "$env:ProgramData\Microsoft\Windows\WER", "$local\Microsoft\Windows\WER") {
+            foreach ($s in 'ReportArchive', 'ReportQueue', 'Temp') { Remove-Contents "$r\$s" 1 }
         }
-    }
-}
+        foreach ($d in 'Minidump', 'LiveKernelReports') { Remove-Contents "$env:WINDIR\$d" 1 }
+        $dump = New-Object IO.FileInfo "$env:WINDIR\MEMORY.DMP"
+        if ($dump.Exists -and $dump.LastWriteTimeUtc -lt [datetime]::UtcNow.AddDays(-1)) { try { $dump.Delete() } catch { } }
+        Clear-UserCache "$local\Microsoft\Windows\INetCache\IE"
 
-Step 6 (T 'cl.s.apps')
-if (Ask-YesNo (T 'cl.apps.ask') -Key AppCaches) {
-    if (Get-Command pip -ErrorAction SilentlyContinue) { pip cache purge 2>$null | Out-Null; Write-Host "  -> pip cache" -ForegroundColor Gray }
-    if (Get-Command npm -ErrorAction SilentlyContinue) { npm cache clean --force 2>$null | Out-Null; Write-Host "  -> npm cache" -ForegroundColor Gray }
+        # restore points: at most 5 % of the drive
+        Invoke-Tool "$Sys32\vssadmin.exe" "resize shadowstorage /for=$SysDrive /on=$SysDrive /maxsize=5%" 20 | Out-Null
 
-    # All of this is rebuilt or downloaded again when needed; settings, boards and projects stay
-    Clear-AppFolder "$env:LOCALAPPDATA\Microsoft\vscode-cpptools\ipch" 'VS Code C++' @('Code', 'Code - Insiders', 'VSCodium', 'cpptools')
-    foreach ($sub in 'packages', 'libraries') {
-        Clear-AppFolder "$env:LOCALAPPDATA\Arduino15\staging\$sub" 'Arduino' @('Arduino IDE', 'arduino', 'arduino-cli')
-    }
-    Clear-AppFolder "$env:APPDATA\BambuStudio\log" 'Bambu Studio' @('bambu-studio') -OlderThanDays 7
-    Remove-OldInstallers
-}
-Write-Host ""
-
-# ==============================================================================
-# PHASE 3: WINDOWS DISK CLEANUP (CLEANMGR) & COMPONENT STORE (DISM)
-# ==============================================================================
-Step 7 (T 'cl.s.cleanmgr')
-Write-Host (T 'cl.p3') -ForegroundColor Yellow
-if (Ask-YesNo (T 'cl.cleanmgr.ask') -Key Cleanmgr) {
-    $regPath = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches"
-    $cleanItems = [System.Collections.Generic.List[string]]@(
-        "Active Setup Temp Folders",
-        "D3D Shader Cache",
-        "Delivery Optimization Files",
-        "Device Driver Packages",          # old driver versions -> no driver rollback afterwards
-        "Diagnostic Data Viewer database files",
-        "Downloaded Program Files",
-        "Feedback Hub Archive log files",
-        "Internet Cache Files",
-        "Language Pack",
-        "Old ChkDsk Files",
-        "Setup Log Files",
-        "System error memory dump files",
-        "System error minidump files",
-        "Temporary Files",
-        "Temporary Setup Files",
-        "Temporary Sync Files",
-        "Thumbnail Cache",
-        "Update Cleanup",
-        "Upgrade Discarded Files",
-        "Windows Defender",
-        "Windows Error Reporting Files",
-        "Windows Upgrade Log Files"
-        # NOT included: "Windows ESD installation files" -> needed for "Reset this PC"!
-    )
-
-    if (Test-Path "$SysDrive\Windows.old") {
-        Write-Host "  $(T 'cl.winold.found')" -ForegroundColor Cyan
-        if (Ask-YesNo "  $(T 'cl.winold.ask')" -Key WindowsOld) { $cleanItems.Add("Previous Installations") }
+        # Storage Sense: weekly, never touches Downloads
+        $ss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'
+        if (-not (Test-Path $ss)) { New-Item -Path $ss -Force | Out-Null }
+        #   on, weekly, temporary app files, recycle bin after 30 days, Downloads never
+        foreach ($v in @('01', 1), @('2048', 7), @('04', 1), @('08', 1), @('256', 30), @('32', 0)) { Set-ItemProperty -Path $ss -Name $v[0] -Value $v[1] -Type DWord }
     }
 
-    foreach ($item in $cleanItems) {
-        $fullRegPath = Join-Path $regPath $item
-        if (Test-Path $fullRegPath) {
-            Set-ItemProperty -Path $fullRegPath -Name "StateFlags0100" -Value 2 -Type DWord -ErrorAction SilentlyContinue
-        }
-    }
-
-    Write-Host "  -> $(T 'cl.cleanmgr.running')" -ForegroundColor Gray
-    if ($Progress) { Start-Process -FilePath "cleanmgr.exe" -ArgumentList "/sagerun:100" -WindowStyle Hidden -Wait }
-    else { Start-Process -FilePath "cleanmgr.exe" -ArgumentList "/sagerun:100" -Wait }
-
-    # Remove the profile flags again so nothing stays in the registry
-    Get-ChildItem $regPath | ForEach-Object {
-        Remove-ItemProperty -Path $_.PSPath -Name "StateFlags0100" -ErrorAction SilentlyContinue
-    }
-    Write-Host "$(T 'cl.step.done' 'cleanmgr' (Get-FreeSpaceGB))`n" -ForegroundColor Green
-}
-
-Step 8 (T 'cl.s.dism')
-if (Ask-YesNo (T 'cl.dism.ask') -Key DISM) {
-    Dism.exe /Online /Cleanup-Image /StartComponentCleanup
-    if (Ask-YesNo "  $(T 'cl.resetbase.ask')" -Key ResetBase) {
-        Dism.exe /Online /Cleanup-Image /StartComponentCleanup /ResetBase
-    }
-    Write-Host "$(T 'cl.step.done' 'DISM' (Get-FreeSpaceGB))`n" -ForegroundColor Green
-}
-
-# ==============================================================================
-# PHASE 4: HIBERNATION & RESTORE POINTS
-# ==============================================================================
-Step 9 (T 'cl.s.hiber')
-Write-Host (T 'cl.p4') -ForegroundColor Yellow
-
-$hiberFile = "$SysDrive\hiberfil.sys"
-if (Test-Path $hiberFile) {
-    $hiberSize = [math]::Round((Get-Item $hiberFile -Force).Length / 1GB, 2)
-    Write-Host "  $(T 'cl.hiber.info' $hiberSize)" -ForegroundColor Cyan
-    Write-Host "  $(T 'cl.hiber.o')" -ForegroundColor Gray
-    Write-Host "  $(T 'cl.hiber.r')" -ForegroundColor Gray
-    Write-Host "  $(T 'cl.hiber.n')" -ForegroundColor Gray
-    switch (Ask-Choice "  $(T 'cl.choice')" @('O', 'R', 'N') -Key Hibernation) {
-        'O' { powercfg.exe /hibernate off;           Write-Host "  -> $(T 'cl.hiber.off')" -ForegroundColor Green }
-        'R' { powercfg.exe /hibernate /type reduced; Write-Host "  -> $(T 'cl.hiber.reduced')" -ForegroundColor Green }
-    }
-}
-
-Step 10 (T 'cl.s.restore')
-Write-Host "`n  $(T 'cl.restore.info')" -ForegroundColor Cyan
-vssadmin.exe list shadowstorage /for=$SysDrive 2>$null | Select-String '%' | ForEach-Object { Write-Host "   $($_.Line.Trim())" -ForegroundColor Gray }
-
-if (Ask-YesNo "  $(T 'cl.restore.ask')" -Key RestoreDelete) {
-    vssadmin.exe delete shadows /for=$SysDrive /all /quiet | Out-Null
-    Write-Host "  -> $(T 'cl.restore.deleted')" -ForegroundColor Green
-
-    # Create a fresh point so you're never left without one (Windows' 24 h limit is lifted briefly)
-    $srKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
-    try {
-        Set-ItemProperty -Path $srKey -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord -ErrorAction Stop
-        Checkpoint-Computer -Description "Ipmok" -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
-        Write-Host "  -> $(T 'cl.restore.created')" -ForegroundColor Green
-    } catch {
-        Write-Warning (T 'cl.restore.failed' $SysDrive)
-    } finally {
-        Remove-ItemProperty -Path $srKey -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue
-    }
-}
-
-if (Ask-YesNo "  $(T 'cl.limit.ask' $SysDrive)" -Key RestoreLimit) {
-    vssadmin.exe resize shadowstorage /for=$SysDrive /on=$SysDrive /maxsize=5% | Out-Null
-    if ($LASTEXITCODE -eq 0) { Write-Host "  -> $(T 'cl.limit.done')" -ForegroundColor Green }
-    else { Write-Warning (T 'cl.limit.failed') }
-}
-Write-Host "$(T 'cl.phase.done' 4 (Get-FreeSpaceGB))`n" -ForegroundColor Green
-
-# ==============================================================================
-# PHASE 5: STORAGE SENSE & LARGE FILES
-# ==============================================================================
-Step 11 (T 'cl.s.ss')
-Write-Host (T 'cl.p5') -ForegroundColor Yellow
-
-if (Ask-YesNo (T 'cl.ss.ask') -Key StorageSense) {
-    $ssPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy"
-    if (-not (Test-Path $ssPath)) { New-Item -Path $ssPath -Force | Out-Null }
-    Set-ItemProperty -Path $ssPath -Name "01"   -Value 1  -Type DWord   # Storage Sense on
-    Set-ItemProperty -Path $ssPath -Name "2048" -Value 7  -Type DWord   # weekly
-    Set-ItemProperty -Path $ssPath -Name "04"   -Value 1  -Type DWord   # delete temporary app files
-    Set-ItemProperty -Path $ssPath -Name "08"   -Value 1  -Type DWord   # clean recycle bin ...
-    Set-ItemProperty -Path $ssPath -Name "256"  -Value 30 -Type DWord   # ... after 30 days
-    Set-ItemProperty -Path $ssPath -Name "32"   -Value 0  -Type DWord   # NEVER delete Downloads
-    Write-Host "  -> $(T 'cl.ss.done' $runUser)" -ForegroundColor Green
-}
-
-Write-Host ""
-Step 12 (T 'cl.s.large')
-if (Ask-YesNo (T 'cl.large.ask') -Key LargeFiles) {
-    Write-Host "  -> $(T 'cl.large.searching' $env:USERPROFILE)" -ForegroundColor Gray
-    $cloudOnly = 0x400000 -bor 0x40000   # skip OneDrive placeholders (they use no local space)
-    $largeFiles = Get-ChildItem -Path $env:USERPROFILE -Recurse -File -Force -ErrorAction SilentlyContinue |
-                  Where-Object { $_.Length -gt 500MB -and -not ([int]$_.Attributes -band $cloudOnly) } |
-                  Sort-Object Length -Descending |
-                  Select-Object -First 15
-    if ($largeFiles) {
-        Write-Host "`n  $(T 'cl.large.title')" -ForegroundColor Cyan
-        foreach ($file in $largeFiles) {
-            Write-Host ("  [{0,6:N2} GB]  {1}" -f ($file.Length / 1GB), $file.FullName) -ForegroundColor White
-            Send-Progress 'LIST' ("{0:N1} GB  {1}" -f ($file.Length / 1GB), $file.Name)
-        }
+    $free = Get-FreeSpaceGB
+    $freed = [math]::Round($free - $start, 2)
+    Set-LastRun
+    Write-Log "done, freed: $freed GB"
+    Send-Progress 'DONE' "freed=$freed" "free=$free"   # "$x" always writes 1.23 (not 1,23)
+} catch {
+    if ("$_" -eq 'ipmok-cancel') {
+        $free = Get-FreeSpaceGB
+        Write-Log 'cancelled'
+        Send-Progress 'DONE' 'cancelled=1' "freed=$([math]::Round($free - $start, 2))" "free=$free"
     } else {
-        Write-Host "  $(T 'cl.large.none')" -ForegroundColor Gray
+        Write-Log "ERROR: $_"
+        Send-Progress 'ERROR' "$_"
     }
-}
-
-# ==============================================================================
-# SUMMARY
-# ==============================================================================
-$endFreeGB = Get-FreeSpaceGB
-$freedGB   = [math]::Round($endFreeGB - $startFreeGB, 2)
-
-Write-Host ""
-Write-Host "  ------------------------------------------------------------" -ForegroundColor DarkGray
-Write-Host "  $(T 'cl.sum.title')" -ForegroundColor White
-Write-Host "  $(T 'cl.sum.before' $startFreeGB)" -ForegroundColor Gray
-Write-Host "  $(T 'cl.sum.after' $endFreeGB)" -ForegroundColor Green
-Write-Host "  $(T 'cl.sum.freed' $freedGB)" -ForegroundColor Yellow
-Write-Host "  ------------------------------------------------------------" -ForegroundColor DarkGray
-Set-LastRun   # also after manual runs -> the reminder cycle restarts
-Send-Progress 'DONE' "freed=$freedGB" "free=$endFreeGB"
-Stop-Transcript | Out-Null
-if ($Progress) { exit }
-if ($Auto) {
-    Show-Box (T 'cl.sum.box' $startFreeGB $endFreeGB $freedGB) | Out-Null
-} else {
-    Read-Host "`n$(T 'cl.enter')"
+} finally {
+    Restore-Services
 }

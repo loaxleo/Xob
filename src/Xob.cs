@@ -1398,6 +1398,21 @@ namespace XobApp
                 // a failed update does not hide the release notes for ever
                 updateText = "x"; ClearNote(); pause(450);
                 ok("Meldung geht von selbst weg", updateText == null);
+                // a cleanup that ended without a result is noticed
+                {
+                    string pf = Path.Combine(Path.GetTempPath(), "xob-lauf.txt");
+                    Func<int, bool> lost = delegate(int pid)
+                    {
+                        File.WriteAllText(pf, "START|" + pid + "\r\nSTEP|2|6|x\r\n");
+                        var j = new Loaleo.Job("cleanup", pf, null); j.Poll();
+                        return j.Seen && j.Step == 2 && j.Lost();
+                    };
+                    var ps = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", "-NoProfile -Command Start-Sleep 60") { UseShellExecute = false, CreateNoWindow = true });
+                    ok("Aufräumen läuft: wird weiter gezeigt", !lost(ps.Id));
+                    ps.Kill(); ps.WaitForExit();
+                    ok("Aufräumen abgestürzt: wird erkannt", lost(ps.Id));
+                    File.Delete(pf);
+                }
             }
             catch (Exception ex) { o.Add("FEHLER Ausnahme: " + ex); }
             File.WriteAllLines(file, o.ToArray(), Encoding.UTF8);

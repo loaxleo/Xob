@@ -1,6 +1,12 @@
 ﻿// Neuigkeiten von Xob, Ipmok und Xifez. Neueste zuerst.
 // Format: "# App Version | Datum | Titel", darunter "- Punkt".
 
+# Xob 1.5.1 | 29.12.2026 | Aufräumen schneller und zuverlässig
+- Aufräumen dauert höchstens ein paar Minuten: die beiden langsamen Windows-Werkzeuge sind raus
+- Abbrechen wirkt sofort, auch mitten in einem Schritt
+- Bricht das Aufräumen ab, merkt Ipmok das und bleibt nicht mehr hängen
+- Fokus an: Der ganze Kreis ist schraffiert
+
 # Xob 1.5.0 | 23.12.2026 | Neuer Look
 - Neue Oberfläche im Stil von coss: ruhige Karten mit Rahmen, feine Linien, klare Schalter
 - Neue Schriften: Inter für Text, Cal Sans für Titel, nur in Xob geladen

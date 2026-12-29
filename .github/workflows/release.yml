@@ -195,6 +195,51 @@ jobs:
           if ($hk -notmatch 'F7$') { throw 'focus shortcut not changed' }
           Move-Item "$ini.bak" $ini -Force
 
+      - name: Cleanup (time, what goes, what must stay, cancel)
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Xob\etsik\etsik.exe'
+          $prog = "$env:ProgramData\Etsik\progress\cleanup.txt"; $ans = "$env:RUNNER_TEMP\answers.txt"
+          $old = (Get-Date).AddDays(-3)
+          function Files($dir, $n) { [IO.Directory]::CreateDirectory($dir) | Out-Null; for ($i = 0; $i -lt $n; $i++) { $f = "$dir\$i.tmp"; [IO.File]::WriteAllText($f, 'xob'); [IO.File]::SetLastWriteTime($f, $old) } }
+          function Run { Remove-Item $ans -ErrorAction SilentlyContinue; if (Test-Path $prog) { Remove-Item $prog }; & $exe --run Clean-CDrive.ps1 -Progress -Auto -Answers $ans }
+          function Wait-End($sec, $what) {
+            $t = Get-Date; $n = 0
+            while (((Get-Date) - $t).TotalSeconds -lt $sec) {
+              if (Test-Path $prog) { $l = @(Get-Content $prog -Encoding UTF8); while ($n -lt $l.Count) { Write-Host ("{0,6:N1} s  {1}" -f ((Get-Date) - $t).TotalSeconds, $l[$n]); $n++ }
+                if ($l -match '^(DONE|ERROR)') { return ((Get-Date) - $t).TotalSeconds } }
+              Start-Sleep -Milliseconds 200
+            }
+            Get-Content "$env:ProgramData\Etsik\logs\cleanup_*.log"; throw "$what has no end after $sec s"
+          }
+          $tmp = "$env:TEMP\xob-test"; $out = "$env:RUNNER_TEMP\draussen"
+          foreach ($k in 1..20) { Files "$tmp\alt$k\tief" 1000 }
+          Files $out 3
+          cmd /c mklink /J "$tmp\verweis" "$out" | Out-Null
+          Set-Content "$tmp\neu.txt" 'neu'
+          Set-ItemProperty "$tmp\alt1\tief\5.tmp" IsReadOnly $true; (Get-Item "$tmp\alt1\tief\5.tmp").LastWriteTime
+          $lock = [IO.File]::Open("$tmp\alt2\tief\7.tmp", 'Open', 'Read', 'None')
+          $wu = (Get-Service wuauserv).Status
+          Run; $sec = Wait-End 420 'cleanup'
+          Get-Content "$env:ProgramData\Etsik\logs\cleanup_*.log" -Encoding UTF8
+          $lock.Close()
+          Write-Host "cleanup took $sec s, Windows Update before: $wu, after: $((Get-Service wuauserv).Status)"
+          if (-not (Select-String $prog -Pattern '^DONE\|freed=' -Quiet)) { throw 'no result' }
+          if (Select-String "$env:ProgramData\Etsik\logs\cleanup_*.log" -Pattern 'ERROR' -Quiet) { throw 'a step failed' }
+          $left = @(Get-ChildItem $tmp -Recurse -File -Filter *.tmp | Where-Object { $_.FullName -notlike '*verweis*' })
+          if ($left.Count -ne 1) { throw "old files left: $($left.Count)" }
+          if (-not (Test-Path "$tmp\neu.txt")) { throw 'new file deleted' }
+          if (@(Get-ChildItem $out).Count -ne 3) { throw 'followed a junction' }
+          if ($sec -gt 300) { throw 'too slow' }
+          # cancel in the middle of a step
+          foreach ($k in 1..40) { Files "$tmp\b$k" 1000 }
+          Run; while (-not ((Test-Path $prog) -and (Select-String $prog -Pattern '^STEP' -Quiet))) { Start-Sleep -Milliseconds 50 }
+          Start-Sleep -Milliseconds 700; Set-Content $ans 'cancel'
+          $sec = Wait-End 30 'cancel'
+          if (-not (Select-String $prog -Pattern 'cancelled=1' -Quiet)) { throw 'not cancelled' }
+          Write-Host "cancelled after $sec s, files left: $(@(Get-ChildItem $tmp -Recurse -File -Filter *.tmp).Count)"
+          cmd /c rmdir "$tmp\verweis"; Remove-Item $tmp -Recurse -Force
+
       - name: Pictures of every page
         continue-on-error: true
         shell: powershell

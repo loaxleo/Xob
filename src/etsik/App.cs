@@ -1765,7 +1765,22 @@ namespace Loaleo
         public readonly Dictionary<string, string> Result = new Dictionary<string, string>();
         public string Error;
         public bool Cancelling;
+        public DateTime SeenAt;
+        public int Pid;               // the script; 0 = not known (older script)
         long offset;
+
+        // the script is gone without a result (closed, crashed, PC restarted) or does not get on
+        public bool Lost()
+        {
+            if (!Seen || Finished) return false;
+            if (Kind == "cleanup" && (DateTime.UtcNow - SeenAt).TotalMinutes > 10) return true;   // 6 steps, 1 minute each at most
+            if (Pid <= 0) return false;
+            try { using (var p = System.Diagnostics.Process.GetProcessById(Pid)) if (p.ProcessName.ToLowerInvariant().StartsWith("powershell")) return false; }
+            catch (ArgumentException) { }
+            catch (Exception) { return false; }
+            Poll();                   // the result may have come just now
+            return !Finished;
+        }
 
         public Job(string kind, string progressPath, string answerPath)
         {
@@ -1814,7 +1829,8 @@ namespace Loaleo
             switch (f[0])
             {
                 case "START":
-                    Seen = true; Step = Total = 0; StepText = ""; Items.Clear(); Todos.Clear(); Lines.Clear(); Result.Clear(); AskId = null;
+                    Seen = true; SeenAt = DateTime.UtcNow; Pid = 0; if (f.Length >= 2) int.TryParse(f[1], out Pid);
+                    Step = Total = 0; StepText = ""; Items.Clear(); Todos.Clear(); Lines.Clear(); Result.Clear(); AskId = null;
                     break;
                 case "STEP":
                     if (f.Length >= 4) { int.TryParse(f[1], out Step); int.TryParse(f[2], out Total); StepText = f[3]; }
@@ -2085,7 +2101,7 @@ namespace Loaleo
         }
 
         // the button is a drawing: thin lines, a hand, and a hatched part while something is on.
-        // off: hand at the top. Focus: hand turned, part up to it hatched. A job: the part grows with it.
+        // off: hand at the top. Focus: hand turned, the whole circle hatched. A job: the part grows with it.
         float shown;                      // where the hand is now, in degrees
         System.Windows.Forms.Timer turn;
         public static bool Still;         // pictures: no movement
@@ -2135,10 +2151,11 @@ namespace Loaleo
             var box = new RectangleF(cx - r, cy - r, 2 * r, 2 * r);
             using (var b = new SolidBrush(hover && Available ? Theme.Mix(p.Face, p.Text, 0.03f) : p.Face)) g.FillEllipse(b, box);
             // hatched part, 45 degrees
-            if (shown > 0.5f)
+            bool full = Progress < 0 && On && Available || shown > 359.5f;
+            if (full || Progress >= 0 && shown > 0.5f)
                 using (var part = new GraphicsPath())
                 {
-                    part.AddPie(box.X, box.Y, box.Width, box.Height, -90, Math.Min(359.9f, shown));
+                    if (full) part.AddEllipse(box); else part.AddPie(box.X, box.Y, box.Width, box.Height, -90, shown);
                     GraphicsState keep = g.Save();
                     g.SetClip(part, CombineMode.Intersect);
                     using (var pen = new Pen(mark, 1.6f * u)) for (float x = -3 * r; x < r; x += 9.9f * u) g.DrawLine(pen, cx + x, cy + r, cx + x + 2 * r, cy - r);
@@ -4265,6 +4282,7 @@ namespace Loaleo
             jobTimer.Start();
         }
 
+        int lostLook;
         void PollJob()
         {
             if (job == null) { jobTimer.Stop(); return; }
@@ -4272,6 +4290,11 @@ namespace Loaleo
             if (!job.Seen && !job.Finished && (DateTime.UtcNow - job.Started).TotalSeconds > 90)
             {
                 job.Failed = true; changed = true;   // the script never started
+            }
+            else if (++lostLook % 10 == 0 && !job.Finished)   // every 3 seconds
+            {
+                if (job.Lost()) { job.Error = "ended without a result"; job.Failed = true; }
+                changed |= job.Finished;
             }
             if (dial != null && !dial.IsDisposed && dial.Spin >= 0) { dial.Spin = (dial.Spin + 1) % 24; dial.Invalidate(); }
             if (job.Finished) jobTimer.Stop();
@@ -4405,7 +4428,7 @@ namespace Loaleo
                     var j = new Job(kind, path, null);
                     j.Started = w.AddMinutes(-60);
                     j.Poll();
-                    if (j.Seen && !j.Finished) { BeginJob(j); return; }
+                    if (j.Seen && !j.Finished && !j.Lost()) { BeginJob(j); return; }
                 }
                 catch (Exception ex) { App.Log("attach", ex); }
             }

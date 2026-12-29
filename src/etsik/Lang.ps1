@@ -51,7 +51,7 @@ Import-LangTexts
 # ------------------------------------------------------------------------------
 # Progress for the app: the scripts run without a window and write one line per
 # event into a small file; the app reads it and shows the progress itself.
-#   START | STEP|n|total|text | ITEM|level|label|value | HINT|text | LIST|text
+#   START|process id | STEP|n|total|text | ITEM|level|label|value | HINT|text | LIST|text
 #   ASK|id|yesno|question  or  ASK|id|choice|question|KEY=label|...
 #   DONE|key=value|...  | ERROR|text
 # Answers (and "cancel") come back in a second file written by the app.
@@ -64,7 +64,7 @@ function Start-Progress([string]$Path, [string]$Answers) {
     $script:ProgressFile = $Path
     if ($Answers -and [IO.Path]::IsPathRooted($Answers)) { $script:AnswerFile = $Answers }
     New-Item -ItemType Directory -Path (Split-Path $Path -Parent) -Force -ErrorAction SilentlyContinue | Out-Null
-    [IO.File]::WriteAllText($Path, "START`r`n", (New-Object Text.UTF8Encoding($false)))
+    [IO.File]::WriteAllText($Path, "START|$PID`r`n", (New-Object Text.UTF8Encoding($false)))
 }
 
 function Send-Progress {
